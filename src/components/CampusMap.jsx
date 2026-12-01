@@ -1,0 +1,166 @@
+import { useEffect, useRef } from 'react'
+import { CircleMarker, MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { ChevronRight, Menu, Navigation, Search } from 'lucide-react'
+import { lotPathStyle } from '../lib/lots.js'
+import { formatClock, formatCountdown } from '../lib/format.js'
+
+function MapController({ lots, focus, selectedId }) {
+  const map = useMap()
+  const fitted = useRef(false)
+  const skipPan = useRef(true)
+
+  useEffect(() => {
+    if (fitted.current || lots.length === 0) return
+    map.fitBounds(lots.flatMap((lot) => lot.positions), { padding: [32, 32] })
+    fitted.current = true
+  }, [lots, map])
+
+  useEffect(() => {
+    if (!focus) return
+    map.flyTo(focus.center, focus.zoom, { duration: 0.55 })
+  }, [focus, map])
+
+  const lotsRef = useRef(lots)
+  lotsRef.current = lots
+
+  useEffect(() => {
+    if (skipPan.current) {
+      skipPan.current = false
+      return
+    }
+    const lot = lotsRef.current.find((item) => item.id === selectedId)
+    if (!lot) return
+    map.panTo([lot.lat, lot.lng], { animate: true })
+  }, [selectedId, map])
+
+  return null
+}
+
+function Legend() {
+  const items = [
+    ['#D64545', 'Full'],
+    ['#D97724', 'Nearly full'],
+    ['#EAB308', 'Yellow'],
+    ['#58C984', 'Open'],
+  ]
+  return (
+    <div className="pointer-events-none absolute bottom-2 left-2 flex w-fit flex-wrap gap-x-2.5 gap-y-1 rounded-xl border border-white/10 bg-[#0B0D0C]/88 px-2.5 py-1.5 text-[10px] text-white shadow-lg">
+      {items.map(([color, label]) => (
+        <span key={label} className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+          {label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+export default function CampusMap({
+  lots,
+  destination,
+  selectedId,
+  focus,
+  session,
+  secondsRemaining,
+  onSelectLot,
+  onSearch,
+  onCompare,
+  onLocate,
+  onOpenSession,
+}) {
+  return (
+    <div className="relative h-full w-full">
+      <MapContainer
+        center={[42.4472, -76.482]}
+        zoom={15}
+        minZoom={14}
+        maxZoom={18}
+        zoomControl={false}
+        maxBounds={[[42.435, -76.505], [42.462, -76.455]]}
+        maxBoundsViscosity={0.6}
+        className="h-full w-full"
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <MapController lots={lots} focus={focus} selectedId={selectedId} />
+        {destination && (
+          <CircleMarker
+            center={[destination.lat, destination.lng]}
+            radius={7}
+            pathOptions={{ color: '#0A140D', weight: 2, fillColor: '#6CE094', fillOpacity: 1 }}
+          >
+            <Tooltip direction="top" offset={[0, -8]} opacity={1} className="lot-tooltip">
+              {destination.name}
+            </Tooltip>
+          </CircleMarker>
+        )}
+        {lots.map((lot) => (
+          <Polygon
+            key={`${lot.id}-${lot.status}`}
+            positions={lot.positions}
+            pathOptions={{ ...lotPathStyle(lot, lot.id === selectedId), className: `lot-${lot.id}` }}
+            eventHandlers={{ click: () => onSelectLot(lot) }}
+          >
+            {(lot.featured || lot.id === selectedId) && (
+              <Tooltip permanent direction={lot.labelDirection || 'top'} offset={[0, lot.labelDirection === 'bottom' ? 8 : -2]} className="lot-tooltip" opacity={1}>
+                {lot.mapLabel || lot.name}
+              </Tooltip>
+            )}
+          </Polygon>
+        ))}
+      </MapContainer>
+
+      <div className="pointer-events-none absolute inset-0 z-[500]">
+        <div className="absolute top-3 right-3 left-3 flex flex-col gap-2">
+          <div className="flex items-start justify-between">
+            <button
+              type="button"
+              onClick={onSearch}
+              aria-label="Search destination"
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#2C2F2D]/95 text-white shadow-lg"
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <div className="pointer-events-auto flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={onCompare}
+                aria-label="Compare lots"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#2C2F2D]/95 text-white shadow-lg"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={onLocate}
+                aria-label="Center on destination"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#2C2F2D]/95 text-white shadow-lg"
+              >
+                <Navigation className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+          {session && (
+            <button
+              type="button"
+              onClick={onOpenSession}
+              className="pointer-events-auto flex min-h-11 w-fit max-w-full items-center gap-2 rounded-2xl border border-white/15 bg-[#0D100E]/95 px-3.5 py-2 text-left text-white shadow-xl"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#6CE094]">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6CE094]" />
+              </span>
+              <span>
+                <span className="block text-xs font-bold leading-tight">{formatCountdown(secondsRemaining)} remaining</span>
+                <span className="block text-[10px] leading-tight text-gray-400">Zone {session.zone} · Ends {formatClock(session.endsAtMs)}</span>
+              </span>
+              <ChevronRight className="h-3.5 w-3.5 text-gray-400" />
+            </button>
+          )}
+        </div>
+        <Legend />
+      </div>
+    </div>
+  )
+}
