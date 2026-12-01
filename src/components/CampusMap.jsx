@@ -1,14 +1,23 @@
 import { Button } from './ui/button.jsx'
 import { useEffect, useRef } from 'react'
-import { CircleMarker, MapContainer, Polygon, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import { ChevronRight, Menu, Navigation, Search } from 'lucide-react'
+import { Circle, CircleMarker, MapContainer, Polygon, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { ChevronRight, LocateFixed, Menu, Navigation, Search } from 'lucide-react'
 import { lotPathStyle } from '../lib/lots.js'
 import { formatClock, formatCountdown } from '../lib/format.js'
 
-function MapController({ lots, focus, selectedId, route }) {
+const CAMPUS_BOUNDS = [[42.435, -76.505], [42.462, -76.455]]
+const LOCATION_ZOOM = 16
+
+function onCampus(point) {
+  const [[south, west], [north, east]] = CAMPUS_BOUNDS
+  return point && point.lat >= south && point.lat <= north && point.lng >= west && point.lng <= east
+}
+
+function MapController({ lots, focus, selectedId, route, initialLocation }) {
   const map = useMap()
   const fitted = useRef(false)
   const skipPan = useRef(true)
+  const initialCameraDone = useRef(false)
 
   useEffect(() => {
     if (route) map.fitBounds(route.positions, { padding: [32, 42], maxZoom: 17 })
@@ -22,9 +31,27 @@ function MapController({ lots, focus, selectedId, route }) {
 
   useEffect(() => {
     if (fitted.current || lots.length === 0) return
-    map.fitBounds(lots.flatMap((lot) => lot.positions), { padding: [32, 32] })
+    map.fitBounds(lots.flatMap((lot) => lot.positions), { padding: [32, 32], animate: false })
     fitted.current = true
   }, [lots, map])
+
+  useEffect(() => {
+    if (initialCameraDone.current) return
+    if (focus || selectedId) {
+      initialCameraDone.current = true
+      return
+    }
+    if (initialLocation) {
+      initialCameraDone.current = true
+      map.setView([initialLocation.lat, initialLocation.lng], LOCATION_ZOOM, { animate: false })
+    }
+  }, [initialLocation, focus, map, selectedId])
+
+  useEffect(() => {
+    function cancelInitialCentering() { initialCameraDone.current = true }
+    map.on('dragstart zoomstart', cancelInitialCentering)
+    return () => { map.off('dragstart zoomstart', cancelInitialCentering) }
+  }, [map])
 
   useEffect(() => {
     if (!focus) return
@@ -74,6 +101,7 @@ export default function CampusMap({
   route,
   showDirections,
   focus,
+  userPosition,
   session,
   secondsRemaining,
   onSelectLot,
@@ -82,6 +110,9 @@ export default function CampusMap({
   onLocate,
   onOpenSession,
 }) {
+  const position = showDirections || onCampus(userPosition) ? userPosition : null
+  const locationCenter = position || destination
+  const LocateIcon = position ? LocateFixed : Navigation
   return (
     <div className="relative h-full w-full">
       <MapContainer
@@ -90,7 +121,7 @@ export default function CampusMap({
         minZoom={showDirections ? 2 : 14}
         maxZoom={18}
         zoomControl={false}
-        maxBounds={showDirections ? undefined : [[42.435, -76.505], [42.462, -76.455]]}
+        maxBounds={showDirections ? undefined : CAMPUS_BOUNDS}
         maxBoundsViscosity={0.6}
         className="h-full w-full"
       >
@@ -98,12 +129,12 @@ export default function CampusMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <MapController lots={lots} focus={focus} selectedId={selectedId} route={route} />
+        <MapController lots={lots} focus={focus} selectedId={selectedId} route={route} initialLocation={showDirections ? null : position} />
         {destination && (
           <CircleMarker
             center={[destination.lat, destination.lng]}
             radius={7}
-            pathOptions={{ color: 'var(--card)', weight: 3, fillColor: 'var(--primary)', fillOpacity: 1 }}
+            pathOptions={{ color: 'var(--card)', weight: 3, fillColor: 'var(--destination-marker)', fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -8]} opacity={1} className="lot-tooltip">
               {destination.name}
@@ -131,6 +162,19 @@ export default function CampusMap({
             <CircleMarker center={route.positions[0]} radius={5} pathOptions={{ color: 'var(--card)', fillColor: 'var(--primary)', fillOpacity: 1 }} />
           </>
         )}
+        {position && (
+          <>
+            {position.accuracy > 15 && position.accuracy <= 1000 && (
+              <Circle center={[position.lat, position.lng]} radius={position.accuracy} interactive={false} pathOptions={{ color: '#2f83ff', weight: 1, opacity: 0.6, fillOpacity: 0.12 }} />
+            )}
+            <CircleMarker
+              center={[position.lat, position.lng]}
+              radius={9}
+              interactive={false}
+              pathOptions={{ className: 'user-location-dot', color: '#ffffff', weight: 3, fillColor: '#1262dc', fillOpacity: 1 }}
+            />
+          </>
+        )}
       </MapContainer>
 
       <div className="pointer-events-none absolute inset-0 z-[500]">
@@ -152,11 +196,11 @@ export default function CampusMap({
                 <Menu className="h-4 w-4" />
               </Button>
               <Button variant="ghost" size="bare"
-                onClick={onLocate}
-                aria-label="Center on destination"
+                onClick={() => onLocate(locationCenter, position ? LOCATION_ZOOM : 17)}
+                aria-label={position ? 'Center on my location' : 'Center on destination'}
                 className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card/95 text-foreground shadow-md"
               >
-                <Navigation className="h-3.5 w-3.5" />
+                <LocateIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </div>
           </div>

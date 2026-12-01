@@ -24,6 +24,16 @@ function initialTheme() {
   }
 }
 
+function getCurrentLocation(onSuccess, onFailure) {
+  if (!navigator.geolocation) {
+    onFailure()
+    return
+  }
+  navigator.geolocation.getCurrentPosition(({ coords }) => {
+    onSuccess({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, name: 'Current location' })
+  }, onFailure, { timeout: 8000, maximumAge: 60000 })
+}
+
 export default function App() {
   const catalog = useMemo(() => buildCatalog(JSON.parse(parkingRaw).features), [])
   const [destinationId, setDestinationId] = useState(() => loadState()?.destinationId || 'morrill')
@@ -42,6 +52,7 @@ export default function App() {
   const [isStaleData, setIsStaleData] = useState(false)
   const [secondsRemaining, setSecondsRemaining] = useState(0)
   const [focus, setFocus] = useState(null)
+  const [userPosition, setUserPosition] = useState(null)
   const [toast, setToast] = useState(null)
   const [darkMode, setDarkMode] = useState(initialTheme)
   const toastTimer = useRef(0)
@@ -84,6 +95,19 @@ export default function App() {
   }, [session])
 
   useEffect(() => () => window.clearTimeout(toastTimer.current), [])
+
+  useEffect(() => {
+    let active = true
+    queueMicrotask(() => {
+      if (!active) return
+      getCurrentLocation((position) => {
+        if (active) setUserPosition((current) => current || position)
+      }, () => {})
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   function showToast(message) {
     setToast(message)
@@ -205,12 +229,13 @@ export default function App() {
               route={showDirections ? route : null}
               showDirections={Boolean(showDirections)}
               focus={focus}
+              userPosition={userPosition}
               session={session}
               secondsRemaining={secondsRemaining}
               onSelectLot={handleSelectLot}
               onSearch={() => onScreen('home')}
               onCompare={() => onScreen('alternatives')}
-              onLocate={() => setFocus({ center: [destination.lat, destination.lng], zoom: 17, token: Date.now() })}
+              onLocate={(point, zoom) => setFocus({ center: [point.lat, point.lng], zoom, token: Date.now() })}
               onOpenSession={() => onScreen('active-timer')}
             />
           </div>
@@ -223,7 +248,10 @@ export default function App() {
               lot={routeTarget.lot}
               destination={destination}
               origin={origin}
-              onOrigin={setRouteOrigin}
+              onOrigin={(nextOrigin) => {
+                if (nextOrigin) setUserPosition(nextOrigin)
+                setRouteOrigin(nextOrigin)
+              }}
               route={route}
               onRoute={setRoute}
               onClose={() => onScreen(routeTarget.from)}

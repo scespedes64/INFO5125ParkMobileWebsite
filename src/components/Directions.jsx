@@ -36,7 +36,7 @@ export default function Directions({ lot, destination, origin, onOrigin, route, 
       ({ coords }) => {
         if (request !== locationRequest.current) return
         setLocating(false)
-        onOrigin({ lat: coords.latitude, lng: coords.longitude, name: 'Current location' })
+        onOrigin({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, name: 'Current location' })
       },
       () => {
         if (request !== locationRequest.current) return
