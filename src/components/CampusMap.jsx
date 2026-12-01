@@ -11,6 +11,12 @@ function MapController({ lots, focus, selectedId }) {
   const skipPan = useRef(true)
 
   useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }))
+    observer.observe(map.getContainer())
+    return () => observer.disconnect()
+  }, [map])
+
+  useEffect(() => {
     if (fitted.current || lots.length === 0) return
     map.fitBounds(lots.flatMap((lot) => lot.positions), { padding: [32, 32] })
     fitted.current = true

@@ -29,6 +29,7 @@ export default function App() {
   const [walletCredit, setWalletCredit] = useState(() => Number(loadState()?.walletCredit) || 0)
   const [session, setSession] = useState(() => loadState()?.session || null)
   const [screen, setScreen] = useState('home')
+  const [homeCollapsed, setHomeCollapsed] = useState(false)
   const [inspectedId, setInspectedId] = useState('a-lot')
   const [bookingId, setBookingId] = useState('hoy-road')
   const [durationHours, setDurationHours] = useState(1)
@@ -87,6 +88,7 @@ export default function App() {
   function onScreen(next) {
     window.clearTimeout(toastTimer.current)
     setToast(null)
+    if (next === 'home') setHomeCollapsed(false)
     setScreen(next)
   }
 
@@ -200,6 +202,8 @@ export default function App() {
           : 'flex min-h-0 flex-1 justify-center'}>
           <ParkingSheet
             screen={screen}
+            homeCollapsed={homeCollapsed}
+            onHomeCollapsed={setHomeCollapsed}
             lots={lots}
             destination={destination}
             destinations={DESTINATIONS}

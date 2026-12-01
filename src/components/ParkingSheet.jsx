@@ -1,19 +1,60 @@
 import { Badge } from './ui/badge.jsx'
 import { Card } from './ui/card.jsx'
 import { Button } from './ui/button.jsx'
-import { useEffect, useState } from 'react'
-import { AlertTriangle, ArrowUpRight, Check, CheckCircle2, ChevronRight, Info, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { AlertTriangle, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Info, X } from 'lucide-react'
 import { alternativeLots, tierClass } from '../lib/lots.js'
 import { formatClock, formatCountdown, money } from '../lib/format.js'
 import { VEHICLE } from '../data/vehicle.js'
 import ZonePill from './ZonePill.jsx'
 
-function SheetFrame({ children, footer, onClose, fitContent = false }) {
+function SheetHandle({ collapsed, onCollapsed }) {
+  const startY = useRef(null)
+  const Chevron = collapsed ? ChevronUp : ChevronDown
+
+  return (
+    <Button
+      variant="ghost"
+      size="bare"
+      data-sheet-handle
+      className={`min-h-11 w-full rounded-t-2xl rounded-b-none text-muted-foreground ${collapsed ? 'pb-[env(safe-area-inset-bottom)]' : ''}`}
+      aria-controls="home-parking-controls"
+      aria-expanded={!collapsed}
+      aria-label={collapsed ? 'Show parking controls' : 'Collapse parking controls'}
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return
+        startY.current = event.clientY
+        if (event.pointerType === 'mouse') event.currentTarget.setPointerCapture(event.pointerId)
+      }}
+      onPointerCancel={() => { startY.current = null }}
+      onPointerUp={(event) => {
+        if (!event.isPrimary || startY.current === null) return
+        const distance = event.clientY - startY.current
+        startY.current = null
+        const next = Math.abs(distance) < 28 ? !collapsed : distance > 0
+        // Keep the handle in place until the browser dispatches the pointer click.
+        requestAnimationFrame(() => onCollapsed(next))
+      }}
+      onClick={(event) => {
+        if (event.detail === 0) onCollapsed(!collapsed)
+      }}
+    >
+      {collapsed && <span className="pointer-events-none">Parking controls</span>}
+      <Chevron className="pointer-events-none size-4" aria-hidden="true" />
+    </Button>
+  )
+}
+
+function SheetFrame({ children, footer, onClose, onCollapsed, collapsed = false }) {
   return (
     <div className="flex h-full min-h-0 flex-col rounded-t-2xl bg-card text-foreground">
-      <div className="flex shrink-0 justify-center pt-2">
-        <div className="h-1 w-9 rounded-full bg-border" />
-      </div>
+      {onCollapsed ? (
+        <SheetHandle collapsed={collapsed} onCollapsed={onCollapsed} />
+      ) : (
+        <div className="flex shrink-0 justify-center pt-2">
+          <div className="h-1 w-9 rounded-full bg-border" />
+        </div>
+      )}
       {onClose && (
         <div className="flex shrink-0 items-center justify-end px-4 pt-2">
           <IconButton label="Close" onClick={onClose}>
@@ -21,9 +62,15 @@ function SheetFrame({ children, footer, onClose, fitContent = false }) {
           </IconButton>
         </div>
       )}
-      <div className={`px-5 pt-3 ${fitContent ? 'pb-3' : 'min-h-0 flex-1 overflow-y-auto pb-5'}`}>{children}</div>
-      {footer && (
-        <div className="shrink-0 border-t border-border px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+      <div
+        id={onCollapsed ? 'home-parking-controls' : undefined}
+        hidden={collapsed}
+        className={onCollapsed ? 'px-5 pb-2' : 'min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-3'}
+      >
+        {children}
+      </div>
+      {footer && !collapsed && (
+        <div className={`shrink-0 border-t border-border px-5 pt-3 ${onCollapsed ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`}>{footer}</div>
       )}
     </div>
   )
@@ -87,6 +134,8 @@ function Segment({ pressed, onClick, children, tone = 'primary' }) {
 }
 
 function HomeScreen({
+  collapsed,
+  onCollapsed,
   destination,
   destinations,
   permit,
@@ -102,7 +151,11 @@ function HomeScreen({
   const [picker, setPicker] = useState(null)
   return (
     <SheetFrame
-      fitContent
+      collapsed={collapsed}
+      onCollapsed={(next) => {
+        if (next) setPicker(null)
+        onCollapsed(next)
+      }}
       footer={(
         <Button onClick={onFind} className="min-h-12 w-full rounded-xl">
           Find parking
@@ -617,6 +670,8 @@ export default function ParkingSheet(props) {
   }
   return (
     <HomeScreen
+      collapsed={props.homeCollapsed}
+      onCollapsed={props.onHomeCollapsed}
       destination={props.destination}
       destinations={props.destinations}
       permit={props.permit}
