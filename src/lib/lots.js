@@ -206,8 +206,8 @@ export function lotPathStyle(lot, selected) {
 }
 
 export function tierClass(tier) {
-  if (tier === 'Orange') return 'bg-orange-500/20 text-orange-300'
-  if (tier === 'Yellow') return 'bg-yellow-500/20 text-yellow-300'
-  if (tier === 'A') return 'bg-purple-500/20 text-purple-300'
-  return 'bg-emerald-500/20 text-emerald-300'
+  if (tier === 'Orange') return 'bg-orange-500/15 text-orange-800 dark:text-orange-300'
+  if (tier === 'Yellow') return 'bg-yellow-500/15 text-yellow-800 dark:text-yellow-300'
+  if (tier === 'A') return 'bg-purple-500/15 text-purple-800 dark:text-purple-300'
+  return 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
 }

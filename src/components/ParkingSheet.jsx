@@ -1,3 +1,6 @@
+import { Badge } from './ui/badge.jsx'
+import { Card } from './ui/card.jsx'
+import { Button } from './ui/button.jsx'
 import { useEffect, useState } from 'react'
 import { AlertTriangle, ArrowUpRight, Check, CheckCircle2, ChevronRight, Info, X } from 'lucide-react'
 import { alternativeLots, tierClass } from '../lib/lots.js'
@@ -7,9 +10,9 @@ import ZonePill from './ZonePill.jsx'
 
 function SheetFrame({ children, footer, onClose }) {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#0B0D0C] text-white">
+    <div className="flex h-full min-h-0 flex-col bg-card text-foreground">
       <div className="flex shrink-0 justify-center pt-2 lg:hidden">
-        <div className="h-1 w-9 rounded-full bg-white/20" />
+        <div className="h-1 w-9 rounded-full bg-border" />
       </div>
       {onClose && (
         <div className="flex shrink-0 items-center justify-end px-4 pt-2">
@@ -18,9 +21,9 @@ function SheetFrame({ children, footer, onClose }) {
           </IconButton>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-3 pt-2">{children}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-3 lg:px-7 lg:pt-6">{children}</div>
       {footer && (
-        <div className="shrink-0 border-t border-white/10 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+        <div className="shrink-0 border-t border-border px-5 pt-3 lg:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
       )}
     </div>
   )
@@ -28,51 +31,54 @@ function SheetFrame({ children, footer, onClose }) {
 
 function IconButton({ children, onClick, label }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="bare"
       onClick={onClick}
       aria-label={label}
-      className="flex h-11 w-11 items-center justify-center rounded-full text-gray-300 hover:bg-white/10"
+      className="flex h-11 w-11 items-center justify-center rounded-full text-foreground hover:bg-muted"
     >
       {children}
-    </button>
+    </Button>
   )
 }
 
 function ChoiceList({ label, value, detail, open, onToggle, children }) {
   return (
-    <div className="mb-2">
-      <div className="mb-1.5 text-[11px] font-medium text-gray-300">{label}</div>
-      <button
-        type="button"
+    <div className="mb-4">
+      <div className="mb-1.5 text-sm font-medium text-foreground">{label}</div>
+      <Button
+        variant="outline"
+        size="bare"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-white/10 bg-[#171A18] px-3.5 py-2.5 text-left"
+        className="flex min-h-13 w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-2.5 text-left shadow-xs"
       >
         <span className="min-w-0">
-          <span className="block truncate text-xs font-semibold text-white">{value}</span>
-          <span className="block truncate text-[10px] text-gray-400">{detail}</span>
+          <span className="block truncate text-sm font-semibold text-foreground">{value}</span>
+          <span className="block truncate text-xs text-muted-foreground">{detail}</span>
         </span>
-        <ChevronRight className={`h-4 w-4 shrink-0 text-gray-500 transition ${open ? 'rotate-90' : ''}`} />
-      </button>
-      {open && <div className="mt-1.5 divide-y divide-white/5 overflow-hidden rounded-xl border border-white/15 bg-[#171A18]">{children}</div>}
+        <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground transition ${open ? 'rotate-90' : ''}`} />
+      </Button>
+      {open && <div className="mt-1.5 divide-y divide-border overflow-hidden rounded-xl border border-border bg-muted">{children}</div>}
     </div>
   )
 }
 
-function Segment({ pressed, onClick, children, tone = 'green' }) {
-  const active = tone === 'amber'
-    ? 'bg-amber-400 text-black'
-    : 'bg-[#6CE094] text-[#0A140D]'
+function Segment({ pressed, onClick, children, tone = 'primary' }) {
+  const active = tone === 'warning'
+    ? 'bg-warning/15 text-warning hover:bg-warning/20'
+    : 'bg-primary text-primary-foreground hover:bg-primary/90'
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="bare"
       onClick={onClick}
       aria-pressed={pressed}
-      className={`min-h-11 rounded-lg px-2 text-[11px] font-bold ${pressed ? active : 'bg-[#171A18] text-gray-300'}`}
+      className={`min-h-11 rounded-lg px-2 text-xs font-semibold ${pressed ? active : 'bg-muted text-foreground'}`}
     >
       {children}
-    </button>
+    </Button>
   )
 }
 
@@ -94,22 +100,17 @@ function HomeScreen({
   return (
     <SheetFrame
       footer={(
-        <button type="button" onClick={onFind} className="min-h-11 w-full rounded-xl bg-[#E8ECE9] text-sm font-bold text-[#0B0D0C]">
+        <Button onClick={onFind} className="min-h-12 w-full rounded-xl">
           Find parking
-        </button>
+        </Button>
       )}
     >
-      <div className="mb-1 flex items-center justify-between">
-        <span className="text-[11px] font-bold tracking-wider text-[#6CE094]">CORNELL COMMUTE</span>
-        {walletCredit > 0 && (
-          <span className="rounded-full bg-[#6CE094]/15 px-2 py-0.5 text-[11px] font-semibold text-[#6CE094]">
-            Credit: {money(walletCredit)}
-          </span>
-        )}
-      </div>
-      <h2 className="mb-1 text-xl font-bold tracking-tight">Park near your destination.</h2>
-      <p className="mb-3 text-xs leading-relaxed text-gray-400">
-        Compare campus lots by permit, estimated availability, and walking time.
+      {walletCredit > 0 && (
+        <Badge variant="outline" className="mb-2">Credit: {money(walletCredit)}</Badge>
+      )}
+      <h2 className="mb-3 text-2xl font-bold tracking-tight lg:mb-2 lg:text-4xl">Find campus parking</h2>
+      <p className="mb-5 hidden text-sm leading-relaxed text-muted-foreground lg:block">
+        Compare campus lots by permit, availability, and walking time.
       </p>
       <ChoiceList
         label="Where are you headed?"
@@ -119,18 +120,17 @@ function HomeScreen({
         onToggle={() => setPicker(picker === 'destination' ? null : 'destination')}
       >
         {destinations.map((item) => (
-          <button
+          <Button variant="ghost" size="bare"
             key={item.id}
-            type="button"
             onClick={() => {
               onDestination(item.id)
               setPicker(null)
             }}
-            className={`flex min-h-11 w-full items-center justify-between px-3.5 text-left text-xs ${item.id === destination.id ? 'font-semibold text-[#6CE094]' : 'text-gray-200'}`}
+            className={`flex min-h-11 w-full items-center justify-between px-3.5 text-left text-xs ${item.id === destination.id ? 'font-semibold text-accent-foreground' : 'text-foreground'}`}
           >
             <span>{item.name}</span>
-            <span className="text-[10px] text-gray-500">{item.area}</span>
-          </button>
+            <span className="text-xs text-muted-foreground">{item.area}</span>
+          </Button>
         ))}
       </ChoiceList>
       <ChoiceList
@@ -141,29 +141,28 @@ function HomeScreen({
         onToggle={() => setPicker(picker === 'permit' ? null : 'permit')}
       >
         {permits.map((item) => (
-          <button
+          <Button variant="ghost" size="bare"
             key={item.id}
-            type="button"
             onClick={() => {
               onPermit(item.id)
               setPicker(null)
             }}
-            className={`flex min-h-11 w-full items-center justify-between gap-3 px-3.5 text-left text-xs ${item.id === permit.id ? 'font-semibold text-[#6CE094]' : 'text-gray-200'}`}
+            className={`flex min-h-11 w-full items-center justify-between gap-3 px-3.5 text-left text-xs ${item.id === permit.id ? 'font-semibold text-accent-foreground' : 'text-foreground'}`}
           >
             <span>{item.label}</span>
-            <span className="text-right text-[10px] text-gray-500">{item.desc}</span>
-          </button>
+            <span className="text-right text-xs text-muted-foreground">{item.desc}</span>
+          </Button>
         ))}
       </ChoiceList>
-      <div className="mb-1 text-[11px] font-medium text-gray-300">Campus conditions</div>
+      <div className="mb-2 text-sm font-medium text-foreground">Campus conditions</div>
       <div className="grid grid-cols-2 gap-2">
         <Segment pressed={isPeakHours} onClick={() => onPeak(true)}>Peak · 9 AM–3 PM</Segment>
         <Segment pressed={!isPeakHours} onClick={() => onPeak(false)}>Off-peak</Segment>
         <Segment pressed={!isStaleData} onClick={() => onStale(false)}>Live counts</Segment>
-        <Segment pressed={isStaleData} onClick={() => onStale(true)} tone="amber">Stale data</Segment>
+        <Segment pressed={isStaleData} onClick={() => onStale(true)} tone="warning">Stale data</Segment>
       </div>
       {isStaleData && (
-        <p className="mt-2 text-[11px] leading-relaxed text-amber-300/90">
+        <p className="mt-2 text-xs leading-relaxed text-warning">
           Last reading is over 5 minutes old. Occupancy is hidden. Permit rules stay visible.
         </p>
       )}
@@ -177,64 +176,64 @@ function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternati
     <SheetFrame
       onClose={onClose}
       footer={blocked ? (
-        <button type="button" onClick={onAlternatives} className="min-h-11 w-full rounded-xl bg-[#6CE094] text-sm font-bold text-[#0A140D]">
+        <Button onClick={onAlternatives} className="min-h-12 w-full rounded-xl">
           See nearby alternatives
-        </button>
+        </Button>
       ) : (
         <div className="space-y-2">
-          <button type="button" onClick={() => onPark(lot)} className="min-h-11 w-full rounded-xl bg-[#6CE094] text-sm font-bold text-[#0A140D]">
+          <Button onClick={() => onPark(lot)} className="min-h-12 w-full rounded-xl">
             Park here · Zone {lot.zone}
-          </button>
-          <button type="button" onClick={onAlternatives} className="min-h-11 w-full text-xs text-gray-400">
+          </Button>
+          <Button variant="ghost" size="bare" onClick={onAlternatives} className="min-h-11 w-full text-sm text-muted-foreground">
             Compare nearby alternatives
-          </button>
+          </Button>
         </div>
       )}
     >
       <div className="mb-3">
-        <div className="text-[11px] font-bold tracking-wider text-[#6CE094]">ZONE {lot.zone}</div>
-        <h2 className="text-xl font-bold tracking-tight">{lot.name}</h2>
-        <p className="text-[11px] text-gray-500">{lot.subtitle}</p>
+        <Badge variant="secondary" className="mb-2">Zone {lot.zone}</Badge>
+        <h2 className="text-2xl font-bold tracking-tight">{lot.name}</h2>
+        <p className="text-xs text-muted-foreground">{lot.subtitle}</p>
       </div>
       {lot.status === 'unknown' ? (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-500/35 bg-[#1D1B16] p-3.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-400">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-warning/35 bg-warning/10 p-3.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
             <AlertTriangle className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-sm font-bold text-amber-300">Availability unknown</div>
-            <div className="text-[11px] text-gray-400">Last reading over 5 min ago. Occupancy hidden.</div>
+            <div className="text-sm font-bold text-warning">Availability unknown</div>
+            <div className="text-xs text-muted-foreground">Last reading over 5 min ago. Occupancy hidden.</div>
           </div>
         </div>
       ) : lot.status === 'full' ? (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#D64545]/35 bg-[#1C1617] p-3.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D64545] text-sm font-bold text-white">!</div>
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-danger/35 bg-danger/10 p-3.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-danger text-sm font-bold text-white dark:text-black">!</div>
           <div>
             <div className="text-sm font-bold">Full</div>
-            <div className="text-[11px] text-gray-400">No spaces are currently estimated.</div>
+            <div className="text-xs text-muted-foreground">No spaces are currently estimated.</div>
           </div>
         </div>
       ) : (
-        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-[#6CE094]/35 bg-[#15211A] p-3.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#6CE094]/20 text-[#6CE094]">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/35 bg-accent p-3.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
             <CheckCircle2 className="h-4 w-4" />
           </div>
           <div>
             <div className="text-sm font-bold">Est. {lot.available} spaces open</div>
-            <div className="text-[11px] text-gray-400">
+            <div className="text-xs text-muted-foreground">
               {lot.occupied}/{lot.totalSpaces} occupied · ADA: {lot.adaOpen} open
             </div>
           </div>
         </div>
       )}
-      <div className="divide-y divide-white/10 text-xs">
+      <div className="divide-y divide-border text-xs">
         <Row label="Permit" value={lot.permitRule} warn={!lot.isEligible} />
         <Row label={`Walk to ${destination.name}`} value={`${lot.walkTime} min walk`} />
         <Row label="Updated" value={lot.updatedLabel} />
         <Row label="Rate" value={`${money(lot.hourlyRate)}/hr`} />
       </div>
       {isStaleData && (
-        <p className="mt-3 text-[11px] text-gray-500">Permit rules stay verified when the occupancy feed is stale.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Permit rules stay verified when the occupancy feed is stale.</p>
       )}
     </SheetFrame>
   )
@@ -243,8 +242,8 @@ function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternati
 function Row({ label, value, warn = false }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2.5">
-      <span className="text-gray-400">{label}</span>
-      <span className={`text-right font-semibold ${warn ? 'text-amber-400' : 'text-white'}`}>{value}</span>
+      <span className="text-muted-foreground">{label}</span>
+      <span className={`text-right font-semibold ${warn ? 'text-warning' : 'text-foreground'}`}>{value}</span>
     </div>
   )
 }
@@ -253,48 +252,47 @@ function Alternatives({ lots, inspected, isStaleData, onClose, onChoose }) {
   const options = alternativeLots(lots, inspected.id)
   return (
     <SheetFrame onClose={onClose}>
-      <div className="text-[11px] font-bold tracking-wider text-[#6CE094]">NEARBY OPTIONS</div>
-      <h2 className="text-xl font-bold tracking-tight">Nearby alternatives</h2>
-      <p className="mb-3 text-[11px] text-gray-400">
+      <div className="text-xs font-bold tracking-wider text-accent-foreground">NEARBY OPTIONS</div>
+      <h2 className="text-2xl font-bold tracking-tight">Nearby alternatives</h2>
+      <p className="mb-3 text-xs text-muted-foreground">
         Compared with {inspected.name} · {inspected.walkTime} min walk
       </p>
       <div className="space-y-2.5">
         {options.map((lot, index) => {
           const recommended = index === 0 && !isStaleData && lot.status !== 'full' && lot.isEligible
           return (
-            <button
+            <Button variant="ghost" size="bare"
               key={lot.id}
-              type="button"
               onClick={() => onChoose(lot)}
-              className={`w-full rounded-2xl border p-3.5 text-left ${recommended ? 'border-[#6CE094]/60 bg-[#15211A]' : 'border-white/10 bg-[#171A18]'}`}
+              className={`h-auto w-full items-stretch justify-start rounded-2xl border p-4 text-left [&>div]:w-full ${recommended ? 'border-primary/60 bg-accent' : 'border-border bg-muted'}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   {recommended && (
-                    <span className="mb-1 inline-block rounded-full bg-[#6CE094] px-2 py-0.5 text-[9px] font-extrabold tracking-wide text-[#0A140D] uppercase">
+                    <Badge className="mb-2">
                       Recommended
-                    </span>
+                    </Badge>
                   )}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-xs font-bold">{lot.name}</span>
-                    <span className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${tierClass(lot.tier)}`}>{lot.tier}</span>
+                    <span className="truncate text-sm font-bold">{lot.name}</span>
+                    <Badge variant="outline" className={tierClass(lot.tier)}>{lot.tier}</Badge>
                   </div>
-                  <div className="text-[10px] text-gray-400">Zone {lot.zone} · {lot.walkTime} min walk</div>
-                  <div className="truncate text-[10px] text-gray-500">{lot.shortRule}</div>
-                  {!lot.isEligible && <div className="text-[10px] text-amber-400">Not eligible for your permit</div>}
+                  <div className="text-xs text-muted-foreground">Zone {lot.zone} · {lot.walkTime} min walk</div>
+                  <div className="truncate text-xs text-muted-foreground">{lot.shortRule}</div>
+                  {!lot.isEligible && <div className="text-xs text-warning">Not eligible for your permit</div>}
                 </div>
                 <div className="shrink-0 text-right">
                   <div className={`text-sm font-extrabold tabular-nums ${countColor(lot)}`}>
                     {lot.status === 'unknown' ? 'Unknown' : `${lot.occupied}/${lot.totalSpaces}`}
                   </div>
-                  <div className="text-[9px] text-gray-500">{lot.status === 'unknown' ? 'Stale >5m' : `${lot.available} open`}</div>
+                  <div className="text-xs text-muted-foreground">{lot.status === 'unknown' ? 'Stale >5m' : `${lot.available} open`}</div>
                 </div>
               </div>
-            </button>
+            </Button>
           )
         })}
       </div>
-      <p className="mt-3 text-[10px] leading-snug text-gray-500">
+      <p className="mt-3 text-xs leading-snug text-muted-foreground">
         Availability is simulated and does not reserve a space. Posted signs govern. Lot outlines © OpenStreetMap contributors.
       </p>
     </SheetFrame>
@@ -302,18 +300,18 @@ function Alternatives({ lots, inspected, isStaleData, onClose, onChoose }) {
 }
 
 function countColor(lot) {
-  if (lot.status === 'unknown') return 'text-amber-400'
-  if (lot.status === 'nearly-full') return 'text-[#F59E0B]'
-  if (lot.status === 'full') return 'text-[#E56B6F]'
-  if (lot.tier === 'Yellow') return 'text-[#EAB308]'
-  return 'text-[#6CE094]'
+  if (lot.status === 'unknown') return 'text-warning'
+  if (lot.status === 'nearly-full') return 'text-warning'
+  if (lot.status === 'full') return 'text-danger'
+  if (lot.tier === 'Yellow') return 'text-warning'
+  return 'text-success'
 }
 
 function FullScreen({ children, footer }) {
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-md flex-col bg-[#0B0D0C] text-white">
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">{children}</div>
-      <div className="shrink-0 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+    <div className="session-panel mx-auto flex h-full min-h-0 w-full max-w-lg flex-col bg-card text-foreground">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 sm:px-8">{children}</div>
+      <div className="shrink-0 border-t border-border px-5 pt-3 lg:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
     </div>
   )
 }
@@ -336,62 +334,62 @@ function ConfirmScreen({ lot, durationHours, onDuration, onClose, onPay, onInfo 
     <FullScreen
       footer={(
         <>
-          <button type="button" onClick={onPay} className="min-h-11 w-full rounded-xl bg-[#6CE094] text-sm font-bold text-[#0A140D] shadow-lg shadow-[#6CE094]/15">
+          <Button onClick={onPay} className="min-h-12 w-full rounded-xl shadow-lg shadow-primary/15">
             Pay {money(total)}
-          </button>
-          <div className="mt-2 text-center text-[11px] text-gray-500">Secure payment · Apple Pay</div>
+          </Button>
+          <div className="mt-2 text-center text-xs text-muted-foreground">Simulated payment · Apple Pay</div>
         </>
       )}
     >
       <ScreenHeader onClose={onClose} zone={lot.zone} onInfo={onInfo} infoLabel="Permit rules" />
-      <div className="mb-1 text-[11px] font-bold tracking-wider text-[#6CE094]">
+      <div className="mb-1 text-xs font-bold tracking-wider text-accent-foreground">
         ZONE {lot.zone} · {lot.tier.toUpperCase()} LOT
       </div>
       <h1 className="mb-1 text-2xl font-bold tracking-tight">Confirm parking</h1>
-      <p className="mb-5 text-xs text-gray-400">{lot.name}</p>
-      <div className="mb-3.5 space-y-3.5 rounded-2xl border border-white/10 bg-[#171A18] p-4">
+      <p className="mb-5 text-xs text-muted-foreground">{lot.name}</p>
+      <Card className="mb-3.5 space-y-3.5 p-4">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-400">Vehicle</span>
+          <span className="text-muted-foreground">Vehicle</span>
           <span className="font-semibold">{VEHICLE.label}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-400">Duration</span>
+          <span className="text-muted-foreground">Duration</span>
           <div className="flex gap-1.5">
             {[1, 2, 3].map((hours) => (
-              <button
+              <Button variant="ghost" size="bare"
                 key={hours}
-                type="button"
                 onClick={() => onDuration(hours)}
-                className={`min-h-11 min-w-11 rounded-lg px-2.5 text-xs font-semibold ${durationHours === hours ? 'bg-[#6CE094] text-[#0A140D]' : 'bg-[#232724] text-gray-300'}`}
+                aria-pressed={durationHours === hours}
+                className={`min-h-11 min-w-11 rounded-lg px-2.5 text-sm font-semibold ${durationHours === hours ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-muted text-foreground'}`}
               >
                 {hours} hr
-              </button>
+              </Button>
             ))}
           </div>
         </div>
-        <div className="flex items-center justify-between border-t border-white/5 pt-1 text-sm">
-          <span className="text-gray-400">Ends</span>
+        <div className="flex items-center justify-between border-t border-border pt-1 text-sm">
+          <span className="text-muted-foreground">Ends</span>
           <span className="font-semibold">{ends}</span>
         </div>
-      </div>
-      <div className="space-y-3 rounded-2xl border border-white/10 bg-[#171A18] p-4">
+      </Card>
+      <Card className="space-y-3 p-4">
         <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-400">Payment</span>
+          <span className="text-muted-foreground">Payment</span>
           <span className="font-semibold">Apple Pay</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-gray-400">Parking</span>
+          <span className="text-muted-foreground">Parking</span>
           <span>{money(parkingSubtotal)}</span>
         </div>
-        <div className="flex items-center justify-between border-b border-white/10 pb-3 text-sm">
-          <span className="text-gray-400">Service fee</span>
+        <div className="flex items-center justify-between border-b border-border pb-3 text-sm">
+          <span className="text-muted-foreground">Service fee</span>
           <span>{money(lot.serviceFee)}</span>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-base text-gray-200">Total</span>
+          <span className="text-base text-foreground">Total</span>
           <span className="text-lg font-bold">{money(total)}</span>
         </div>
-      </div>
+      </Card>
     </FullScreen>
   )
 }
@@ -401,37 +399,37 @@ function StartedScreen({ session, onView, onMap }) {
     <FullScreen
       footer={(
         <div className="space-y-2">
-          <button type="button" onClick={onView} className="min-h-11 w-full rounded-xl bg-[#6CE094] text-sm font-bold text-[#0A140D]">
+          <Button onClick={onView} className="min-h-12 w-full rounded-xl">
             View active parking
-          </button>
-          <button type="button" onClick={onMap} className="min-h-11 w-full text-xs text-gray-400">
+          </Button>
+          <Button variant="ghost" size="bare" onClick={onMap} className="min-h-11 w-full text-sm text-muted-foreground">
             Back to campus map
-          </button>
+          </Button>
         </div>
       )}
     >
       <div className="flex h-full flex-col items-center justify-center py-8 text-center">
-        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-[#6CE094]/30 bg-[#173322]">
-          <Check className="h-8 w-8 text-[#6CE094]" />
+        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full border border-primary/30 bg-accent">
+          <Check className="h-8 w-8 text-accent-foreground" />
         </div>
         <h1 className="mb-2 text-2xl font-bold tracking-tight">Parking started</h1>
-        <p className="mb-7 max-w-[260px] text-xs leading-relaxed text-gray-400">
+        <p className="mb-7 max-w-[260px] text-xs leading-relaxed text-muted-foreground">
           You&apos;re parked in zone {session.zone} until {formatClock(session.endsAtMs)}.
         </p>
-        <div className="mb-4 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-[#171A18] p-4">
+        <Card className="mb-4 flex w-full items-center justify-between p-4">
           <div className="text-left">
-            <div className="text-xs font-medium text-gray-300">Amount paid</div>
-            <div className="mt-0.5 text-[11px] text-gray-500">Apple Pay · {VEHICLE.plate}</div>
+            <div className="text-xs font-medium text-foreground">Amount paid</div>
+            <div className="mt-0.5 text-xs text-muted-foreground">Apple Pay · {VEHICLE.plate}</div>
           </div>
-          <div className="text-2xl font-bold text-[#6CE094]">{money(session.totalPaid)}</div>
-        </div>
+          <div className="text-2xl font-bold text-accent-foreground">{money(session.totalPaid)}</div>
+        </Card>
         <div className="w-full space-y-3 px-1 text-xs">
-          <div className="flex items-center justify-between border-b border-white/10 py-2">
-            <span className="text-gray-400">Zone</span>
+          <div className="flex items-center justify-between border-b border-border py-2">
+            <span className="text-muted-foreground">Zone</span>
             <span className="font-semibold">{session.zone}</span>
           </div>
           <div className="flex items-center justify-between py-2">
-            <span className="text-gray-400">Time purchased</span>
+            <span className="text-muted-foreground">Time purchased</span>
             <span className="font-semibold">{session.durationHours} {session.durationHours === 1 ? 'hour' : 'hours'}</span>
           </div>
         </div>
@@ -448,28 +446,28 @@ function TimerScreen({ session, secondsRemaining, onClose, onExtend, onLeave, on
   return (
     <FullScreen
       footer={(
-        <button type="button" onClick={onLeave} className="flex min-h-11 w-full items-center justify-between rounded-xl bg-[#6CE094] px-3.5 text-left text-[#0A140D]">
+        <Button onClick={onLeave} className="min-h-12 w-full justify-between rounded-xl text-left">
           <span className="flex items-center gap-2.5">
             <ArrowUpRight className="h-4 w-4 shrink-0" />
             <span>
-              <span className="block text-xs font-extrabold leading-tight">Leaving early?</span>
-              <span className="block text-[10px] font-medium leading-tight opacity-85">End your session and get credit back</span>
+              <span className="block text-sm font-bold leading-tight">Leaving early?</span>
+              <span className="block text-xs font-medium leading-tight opacity-85">End your session and get credit back</span>
             </span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0" />
-        </button>
+        </Button>
       )}
     >
       <ScreenHeader onClose={onClose} zone={session.zone} onInfo={onInfo} infoLabel="Session details" />
       <div className="flex flex-col items-center">
         <div className="relative flex h-48 w-48 items-center justify-center">
           <svg className="h-full w-full -rotate-90" viewBox="0 0 190 190" aria-hidden="true">
-            <circle cx="95" cy="95" r={radius} stroke="#1E2420" strokeWidth="8" fill="none" />
+            <circle cx="95" cy="95" r={radius} stroke="var(--border)" strokeWidth="8" fill="none" />
             <circle
               cx="95"
               cy="95"
               r={radius}
-              stroke="#6CE094"
+              stroke="var(--primary)"
               strokeWidth="8"
               strokeDasharray={circumference}
               strokeDashoffset={offset}
@@ -479,23 +477,22 @@ function TimerScreen({ session, secondsRemaining, onClose, onExtend, onLeave, on
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-4xl font-bold tracking-tight tabular-nums">{formatCountdown(secondsRemaining)}</span>
-            <span className="mt-1 text-xs text-gray-400">Ends {formatClock(session.endsAtMs)}</span>
+            <span className="mt-1 text-xs text-muted-foreground">Ends {formatClock(session.endsAtMs)}</span>
           </div>
         </div>
-        <button
-          type="button"
+        <Button variant="ghost" size="bare"
           onClick={onExtend}
-          className="mt-5 min-h-11 w-full rounded-xl border border-[#6CE094]/60 text-xs font-semibold text-[#6CE094]"
+          className="mt-5 min-h-11 w-full rounded-xl border border-primary/60 text-sm font-semibold text-accent-foreground"
         >
           Extend parking (+30 min)
-        </button>
-        <div className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-[#171A18] p-3.5">
-          <div className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-extrabold tracking-wider text-[#0B0D0C]">{VEHICLE.plate}</div>
+        </Button>
+        <Card className="mt-3 flex w-full items-center gap-3 p-3.5">
+          <div className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-extrabold tracking-wider text-accent-foreground">{VEHICLE.plate}</div>
           <div className="text-left">
             <div className="text-xs font-semibold">{VEHICLE.region} · {VEHICLE.name}</div>
-            <div className="text-[11px] text-gray-400">Parked in zone {session.zone} · {session.lotName}</div>
+            <div className="text-xs text-muted-foreground">Parked in zone {session.zone} · {session.lotName}</div>
           </div>
-        </div>
+        </Card>
       </div>
     </FullScreen>
   )
@@ -506,39 +503,39 @@ function EarlyExitScreen({ session, stats, onClose, onAccept, onKeep, onInfo }) 
     <FullScreen
       footer={(
         <div className="space-y-2">
-          <button type="button" onClick={onAccept} className="min-h-11 w-full rounded-xl bg-[#6CE094] text-sm font-bold text-[#0A140D]">
+          <Button onClick={onAccept} className="min-h-12 w-full rounded-xl">
             Accept {money(stats.creditBack)} credit
-          </button>
-          <button type="button" onClick={onKeep} className="min-h-11 w-full text-xs text-gray-400">
+          </Button>
+          <Button variant="ghost" size="bare" onClick={onKeep} className="min-h-11 w-full text-sm text-muted-foreground">
             Keep my session
-          </button>
+          </Button>
         </div>
       )}
     >
       <ScreenHeader onClose={onClose} zone={session.zone} onInfo={onInfo} infoLabel="How credit works" />
-      <div className="mb-1.5 text-[11px] font-bold tracking-wider text-[#6CE094]">END PARKING EARLY</div>
+      <div className="mb-1.5 text-xs font-bold tracking-wider text-accent-foreground">END PARKING EARLY</div>
       <h1 className="mb-2.5 text-3xl font-bold tracking-tight">Get time back.</h1>
-      <p className="mb-6 text-xs leading-relaxed text-gray-400">
+      <p className="mb-6 text-xs leading-relaxed text-muted-foreground">
         End your session now and receive 50% of your unused parking time as ParkMobile credit.
       </p>
-      <div className="mb-3 space-y-3.5 rounded-2xl border border-white/10 bg-[#171A18] p-4">
+      <Card className="mb-3 space-y-3.5 bg-accent p-4">
         <div className="flex items-center justify-between text-xs">
-          <span className="text-gray-400">Time remaining</span>
+          <span className="text-muted-foreground">Time remaining</span>
           <span className="font-semibold">{stats.minsLeft} min</span>
         </div>
-        <div className="flex items-center justify-between border-b border-white/10 pb-3 text-xs">
-          <span className="text-gray-400">Unused value</span>
+        <div className="flex items-center justify-between border-b border-border pb-3 text-xs">
+          <span className="text-muted-foreground">Unused value</span>
           <span className="font-semibold">{money(stats.unusedValue)}</span>
         </div>
         <div className="flex items-end justify-between">
-          <span className="pb-1 text-sm text-gray-200">Your credit</span>
+          <span className="pb-1 text-sm text-foreground">Your credit</span>
           <div className="text-right">
-            <div className="text-2xl font-bold text-[#6CE094]">{money(stats.creditBack)}</div>
-            <div className="text-[10px] text-gray-500">Added to your ParkMobile account instantly</div>
+            <div className="text-2xl font-bold text-accent-foreground">{money(stats.creditBack)}</div>
+            <div className="text-xs text-muted-foreground">Added to your ParkMobile account instantly</div>
           </div>
         </div>
-      </div>
-      <div className="flex items-center gap-2 px-1 text-[11px] text-gray-500">
+      </Card>
+      <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
         <Info className="h-3.5 w-3.5 shrink-0" />
         <span>Ending your session cannot be undone. Credit does not expire.</span>
       </div>

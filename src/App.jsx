@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Sparkles } from 'lucide-react'
+import { Moon, ParkingSquare, Sun } from 'lucide-react'
 import parkingRaw from './data/parking.geojson?raw'
 import { DESTINATIONS } from './data/destinations.js'
 import { PERMITS } from './data/permits.js'
@@ -8,8 +8,19 @@ import { earlyExitCredit } from './lib/format.js'
 import { loadState, saveState } from './lib/storage.js'
 import CampusMap from './components/CampusMap.jsx'
 import ParkingSheet from './components/ParkingSheet.jsx'
+import { Badge } from './components/ui/badge.jsx'
+import { Button } from './components/ui/button.jsx'
 
 const MAP_SCREENS = new Set(['home', 'lot-detail', 'alternatives'])
+const THEME_KEY = 'parkmobile-cornell-theme'
+
+function initialTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'dark'
+  } catch {
+    return false
+  }
+}
 
 export default function App() {
   const catalog = useMemo(() => buildCatalog(JSON.parse(parkingRaw).features), [])
@@ -26,7 +37,17 @@ export default function App() {
   const [secondsRemaining, setSecondsRemaining] = useState(0)
   const [focus, setFocus] = useState(null)
   const [toast, setToast] = useState(null)
+  const [darkMode, setDarkMode] = useState(initialTheme)
   const toastTimer = useRef(0)
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode)
+    try {
+      localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light')
+    } catch {
+      // Keep the selected theme for the current visit.
+    }
+  }, [darkMode])
 
   const destination = DESTINATIONS.find((item) => item.id === destinationId) || DESTINATIONS[0]
   const permit = PERMITS.find((item) => item.id === permitId) || PERMITS[0]
@@ -133,32 +154,36 @@ export default function App() {
   const showMap = MAP_SCREENS.has(screen)
 
   return (
-    <div className="flex h-dvh flex-col bg-[#070908] text-gray-100">
-      <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-white/10 bg-[#0D100E]/95 px-4 py-2.5 pt-[max(0.6rem,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6CE094] text-base font-black text-[#0A140D]">P</div>
+    <div className="flex h-dvh flex-col bg-background text-foreground">
+      <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-8">
+        <div className="flex items-center gap-3">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <ParkingSquare className="size-5" aria-hidden="true" />
+          </div>
           <div>
-            <div className="text-sm font-bold leading-tight text-white">ParkMobile</div>
-            <div className="text-[11px] leading-tight text-gray-400">Cornell Commute</div>
+            <div className="text-base font-bold leading-tight tracking-tight">ParkMobile</div>
+            <div className="text-xs leading-tight text-muted-foreground">Cornell Commute</div>
           </div>
         </div>
-        {walletCredit > 0 && (
-          <span className="rounded-full bg-[#6CE094]/15 px-2.5 py-1 text-[11px] font-semibold text-[#6CE094]">
-            {`$${walletCredit.toFixed(2)} credit`}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {walletCredit > 0 && (
+            <Badge variant="secondary">{`$${walletCredit.toFixed(2)} credit`}</Badge>
+          )}
+          <Button variant="outline" size="icon" aria-label="Dark mode" aria-pressed={darkMode} onClick={() => setDarkMode((current) => !current)}>
+            {darkMode ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
+          </Button>
+        </div>
       </header>
 
       {toast && (
-        <div className="fixed top-[4.6rem] right-4 left-4 z-[70] mx-auto flex max-w-md items-center gap-2.5 rounded-xl border border-[#6CE094]/50 bg-[#171A18] px-4 py-2.5 text-xs text-white shadow-2xl" role="status">
-          <Sparkles className="h-4 w-4 shrink-0 text-[#6CE094]" />
+        <div className="fixed top-[4.6rem] right-4 left-4 z-[70] mx-auto flex max-w-md items-center gap-2.5 rounded-xl border border-primary/50 bg-muted px-4 py-2.5 text-xs text-foreground shadow-2xl" role="status">
           <span>{toast}</span>
         </div>
       )}
 
-      <main className={`min-h-0 flex-1 ${showMap ? 'flex flex-col lg:flex-row' : 'flex'}`}>
+      <main className={`min-h-0 flex-1 ${showMap ? 'flex flex-col lg:flex-row-reverse lg:gap-4 lg:p-4' : 'flex lg:p-6'}`}>
         {showMap && (
-          <div className="relative min-h-0 flex-1 lg:min-h-0">
+          <div className="relative isolate min-h-0 flex-1 overflow-hidden lg:rounded-2xl lg:border lg:border-border">
             <CampusMap
               lots={lots}
               destination={destination}
@@ -175,8 +200,8 @@ export default function App() {
           </div>
         )}
         <section className={showMap
-          ? 'flex h-[58dvh] shrink-0 flex-col overflow-hidden rounded-t-[26px] border-t border-white/10 shadow-[0_-12px_30px_rgba(0,0,0,0.45)] lg:h-auto lg:w-[420px] lg:rounded-none lg:border-t-0 lg:border-l lg:shadow-none'
-          : 'min-h-0 flex-1'}>
+          ? 'relative z-10 -mt-3 flex h-[58dvh] shrink-0 flex-col overflow-hidden rounded-t-2xl border-t border-border shadow-lg lg:mt-0 lg:h-auto lg:w-[clamp(23rem,32vw,31rem)] lg:rounded-2xl lg:border lg:shadow-sm'
+          : 'flex min-h-0 flex-1 justify-center'}>
           <ParkingSheet
             screen={screen}
             lots={lots}

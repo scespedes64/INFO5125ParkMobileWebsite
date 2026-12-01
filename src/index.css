@@ -1,11 +1,69 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
+
+:root {
+  color-scheme: light;
+  --background: #faf6f7;
+  --foreground: #22171b;
+  --card: #ffffff;
+  --primary: #b31b1b;
+  --primary-foreground: #ffffff;
+  --muted: #f6f1f2;
+  --muted-foreground: #68595e;
+  --accent: #fbe9eb;
+  --accent-foreground: #951a24;
+  --border: #e7dce0;
+  --ring: #b31b1b;
+  --success: #186445;
+  --warning: #8a5004;
+  --danger: #a61b2b;
+  --map-background: #e6e9e1;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --background: #080a0f;
+  --foreground: #f1f5fd;
+  --card: #10141e;
+  --primary: #77adff;
+  --primary-foreground: #08172c;
+  --muted: #1a2232;
+  --muted-foreground: #abb9d0;
+  --accent: #172b49;
+  --accent-foreground: #a9ccff;
+  --border: #29374e;
+  --ring: #77adff;
+  --success: #70d6a5;
+  --warning: #f9c86d;
+  --danger: #ff8b97;
+  --map-background: #171f2a;
+}
+
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
-  background: #070908;
+  background: var(--background);
 }
 
 body {
@@ -21,27 +79,52 @@ a {
 .leaflet-container {
   height: 100%;
   width: 100%;
-  background: #e7e2d6;
+  background: var(--map-background);
   font-family: inherit;
 }
 
 .leaflet-control-attribution {
   font-size: 10px;
-  background: rgba(255, 255, 255, 0.85);
+}
+
+.leaflet-container .leaflet-control-attribution {
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.leaflet-control-attribution a {
+  color: var(--accent-foreground);
+}
+
+.dark .leaflet-tile-pane {
+  filter: invert(0.88) hue-rotate(178deg) saturate(0.7) brightness(0.87);
 }
 
 .leaflet-tooltip.lot-tooltip {
-  background: rgba(13, 16, 14, 0.92);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 3px 7px;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 8px;
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
 }
 
 .leaflet-tooltip.lot-tooltip::before {
   display: none;
+}
+
+@media (min-width: 64rem) {
+  .session-panel {
+    height: auto;
+    max-height: 100%;
+    min-height: min(36rem, 100%);
+    align-self: center;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    box-shadow: 0 16px 44px rgb(0 0 0 / 8%);
+  }
 }

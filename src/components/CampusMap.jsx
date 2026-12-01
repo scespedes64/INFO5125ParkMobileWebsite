@@ -1,3 +1,4 @@
+import { Button } from './ui/button.jsx'
 import { useEffect, useRef } from 'react'
 import { CircleMarker, MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { ChevronRight, Menu, Navigation, Search } from 'lucide-react'
@@ -42,9 +43,10 @@ function Legend() {
     ['#D97724', 'Nearly full'],
     ['#EAB308', 'Yellow'],
     ['#58C984', 'Open'],
+    ['#94a3b8', 'Unknown'],
   ]
   return (
-    <div className="pointer-events-none absolute bottom-2 left-2 flex w-fit flex-wrap gap-x-2.5 gap-y-1 rounded-xl border border-white/10 bg-[#0B0D0C]/88 px-2.5 py-1.5 text-[10px] text-white shadow-lg">
+    <div className="pointer-events-none absolute bottom-7 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-2.5 gap-y-1 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 text-xs text-foreground shadow-md lg:bottom-5">
       {items.map(([color, label]) => (
         <span key={label} className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
@@ -89,7 +91,7 @@ export default function CampusMap({
           <CircleMarker
             center={[destination.lat, destination.lng]}
             radius={7}
-            pathOptions={{ color: '#0A140D', weight: 2, fillColor: '#6CE094', fillOpacity: 1 }}
+            pathOptions={{ color: 'var(--card)', weight: 3, fillColor: 'var(--primary)', fillOpacity: 1 }}
           >
             <Tooltip direction="top" offset={[0, -8]} opacity={1} className="lot-tooltip">
               {destination.name}
@@ -113,50 +115,46 @@ export default function CampusMap({
       </MapContainer>
 
       <div className="pointer-events-none absolute inset-0 z-[500]">
-        <div className="absolute top-3 right-3 left-3 flex flex-col gap-2">
+        <div className="absolute top-4 right-4 left-4 flex flex-col gap-2">
           <div className="flex items-start justify-between">
-            <button
-              type="button"
+            <Button variant="ghost" size="bare"
               onClick={onSearch}
               aria-label="Search destination"
-              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#2C2F2D]/95 text-white shadow-lg"
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card/95 text-foreground shadow-md"
             >
               <Search className="h-4 w-4" />
-            </button>
+            </Button>
             <div className="pointer-events-auto flex flex-col gap-1.5">
-              <button
-                type="button"
+              <Button variant="ghost" size="bare"
                 onClick={onCompare}
                 aria-label="Compare lots"
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#2C2F2D]/95 text-white shadow-lg"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card/95 text-foreground shadow-md"
               >
                 <Menu className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button variant="ghost" size="bare"
                 onClick={onLocate}
                 aria-label="Center on destination"
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/10 bg-[#2C2F2D]/95 text-white shadow-lg"
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-border bg-card/95 text-foreground shadow-md"
               >
                 <Navigation className="h-3.5 w-3.5" />
-              </button>
+              </Button>
             </div>
           </div>
           {session && (
-            <button
-              type="button"
+            <Button variant="ghost" size="bare"
               onClick={onOpenSession}
-              className="pointer-events-auto flex min-h-11 w-fit max-w-full items-center gap-2 rounded-2xl border border-white/15 bg-[#0D100E]/95 px-3.5 py-2 text-left text-white shadow-xl"
+              className="pointer-events-auto flex min-h-11 w-fit max-w-full items-center gap-2 rounded-2xl border border-border bg-card/95 px-3.5 py-2 text-left text-foreground shadow-md"
             >
-              <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#6CE094]">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6CE094]" />
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-primary">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
               </span>
               <span>
                 <span className="block text-xs font-bold leading-tight">{formatCountdown(secondsRemaining)} remaining</span>
-                <span className="block text-[10px] leading-tight text-gray-400">Zone {session.zone} · Ends {formatClock(session.endsAtMs)}</span>
+                <span className="block text-xs leading-tight text-muted-foreground">Zone {session.zone} · Ends {formatClock(session.endsAtMs)}</span>
               </span>
-              <ChevronRight className="h-3.5 w-3.5 text-gray-400" />
-            </button>
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+            </Button>
           )}
         </div>
         <Legend />

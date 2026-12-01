@@ -15,7 +15,18 @@ page.on('console', (msg) => {
 })
 
 await page.goto('http://127.0.0.1:5174/', { waitUntil: 'domcontentloaded' })
-await page.getByRole('heading', { name: 'Park near your destination.' }).waitFor()
+await page.getByRole('heading', { name: 'Find campus parking' }).waitFor()
+const themeToggle = page.getByRole('button', { name: 'Dark mode' })
+if (await themeToggle.getAttribute('aria-pressed') !== 'false') throw new Error('expected light by default')
+await themeToggle.click()
+await page.locator('html.dark').waitFor({ state: 'attached' })
+await page.screenshot({ path: join(outDir, '00-dark-home.png') })
+await page.reload({ waitUntil: 'domcontentloaded' })
+await page.locator('html.dark').waitFor({ state: 'attached' })
+if (process.env.VERIFY_THEME !== 'dark') {
+  await themeToggle.click()
+  await page.locator('html.dark').waitFor({ state: 'detached' })
+}
 await page.screenshot({ path: join(outDir, '01-home.png') })
 
 await page.getByRole('button', { name: /Morrill Hall/ }).click()
@@ -63,7 +74,7 @@ await page.getByRole('button', { name: /Leaving early/ }).click()
 await page.getByRole('heading', { name: 'Get time back.' }).waitFor()
 await page.screenshot({ path: join(outDir, '06-early-exit.png') })
 await page.getByRole('button', { name: /Accept \$/ }).click()
-await page.getByRole('heading', { name: 'Park near your destination.' }).waitFor()
+await page.getByRole('heading', { name: 'Find campus parking' }).waitFor()
 await page.getByText(/Credit: \$/).waitFor()
 await page.screenshot({ path: join(outDir, '07-credit.png') })
 
