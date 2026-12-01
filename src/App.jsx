@@ -7,11 +7,12 @@ import { buildCatalog, closestEligible, presentLots } from './lib/lots.js'
 import { earlyExitCredit } from './lib/format.js'
 import { loadState, saveState } from './lib/storage.js'
 import CampusMap from './components/CampusMap.jsx'
+import Directions from './components/Directions.jsx'
 import ParkingSheet from './components/ParkingSheet.jsx'
 import { Badge } from './components/ui/badge.jsx'
 import { Button } from './components/ui/button.jsx'
 
-const MAP_SCREENS = new Set(['home', 'lot-detail', 'alternatives'])
+const MAP_SCREENS = new Set(['home', 'lot-detail', 'alternatives', 'directions'])
 const THEME_KEY = 'parkmobile-cornell-theme'
 
 function initialTheme() {
@@ -30,6 +31,9 @@ export default function App() {
   const [session, setSession] = useState(() => loadState()?.session || null)
   const [screen, setScreen] = useState('home')
   const [homeCollapsed, setHomeCollapsed] = useState(false)
+  const [routeTarget, setRouteTarget] = useState(null)
+  const [routeOrigin, setRouteOrigin] = useState(null)
+  const [route, setRoute] = useState(null)
   const [inspectedId, setInspectedId] = useState('a-lot')
   const [bookingId, setBookingId] = useState('hoy-road')
   const [durationHours, setDurationHours] = useState(1)
@@ -53,6 +57,7 @@ export default function App() {
 
   const destination = DESTINATIONS.find((item) => item.id === destinationId) || DESTINATIONS[0]
   const permit = PERMITS.find((item) => item.id === permitId) || PERMITS[0]
+  const origin = routeOrigin || destination
 
   const lots = useMemo(
     () => presentLots(catalog, { isPeakHours, isStaleData, destination, permitId: permit.id }),
@@ -115,6 +120,13 @@ export default function App() {
     onScreen('confirm')
   }
 
+  function handleDirections(lot) {
+    setRoute(null)
+    setFocus(null)
+    setRouteTarget({ lot, from: screen })
+    onScreen('directions')
+  }
+
   function handlePay() {
     const parkingSubtotal = Number((booking.hourlyRate * durationHours).toFixed(2))
     const purchasedSeconds = durationHours * 3600
@@ -155,6 +167,7 @@ export default function App() {
   }
 
   const showMap = MAP_SCREENS.has(screen)
+  const showDirections = screen === 'directions' && routeTarget
 
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background text-foreground shadow-xl">
@@ -183,9 +196,12 @@ export default function App() {
         {showMap && (
           <div className={`relative isolate flex-1 overflow-hidden ${screen === 'home' ? 'min-h-24' : 'min-h-0'}`}>
             <CampusMap
+              key={showDirections ? 'directions' : 'campus'}
               lots={lots}
               destination={destination}
-              selectedId={screen === 'home' ? null : inspected?.id}
+              selectedId={showDirections ? routeTarget.lot.id : screen === 'home' ? null : inspected?.id}
+              route={showDirections ? route : null}
+              showDirections={Boolean(showDirections)}
               focus={focus}
               session={session}
               secondsRemaining={secondsRemaining}
@@ -198,39 +214,53 @@ export default function App() {
           </div>
         )}
         <section className={showMap
-          ? `relative z-10 -mt-3 flex shrink-0 flex-col rounded-t-2xl border-t border-border shadow-lg ${screen === 'home' ? '' : 'h-[58dvh] overflow-hidden'}`
+          ? `relative z-10 -mt-3 flex shrink-0 flex-col rounded-t-2xl border-t border-border shadow-lg ${showDirections ? 'h-[clamp(16rem,40dvh,22rem)] overflow-hidden' : screen === 'home' ? '' : 'h-[58dvh] overflow-hidden'}`
           : 'flex min-h-0 flex-1 justify-center'}>
-          <ParkingSheet
-            screen={screen}
-            homeCollapsed={homeCollapsed}
-            onHomeCollapsed={setHomeCollapsed}
-            lots={lots}
-            destination={destination}
-            destinations={DESTINATIONS}
-            permit={permit}
-            permits={PERMITS}
-            inspected={inspected}
-            booking={booking}
-            isPeakHours={isPeakHours}
-            isStaleData={isStaleData}
-            durationHours={durationHours}
-            session={session}
-            secondsRemaining={secondsRemaining}
-            earlyExit={exitStats}
-            onScreen={onScreen}
-            onDestination={setDestinationId}
-            onPermit={setPermitId}
-            onPeak={setIsPeakHours}
-            onStale={setIsStaleData}
-            onFind={handleFind}
-            onPark={handlePark}
-            onChoose={handleChoose}
-            onDuration={setDurationHours}
-            onPay={handlePay}
-            onExtend={handleExtend}
-            onAcceptCredit={handleAcceptCredit}
-            onToast={showToast}
-          />
+          {showDirections ? (
+            <Directions
+              lot={routeTarget.lot}
+              destination={destination}
+              origin={origin}
+              onOrigin={setRouteOrigin}
+              route={route}
+              onRoute={setRoute}
+              onClose={() => onScreen(routeTarget.from)}
+            />
+          ) : (
+            <ParkingSheet
+              screen={screen}
+              homeCollapsed={homeCollapsed}
+              onHomeCollapsed={setHomeCollapsed}
+              lots={lots}
+              destination={destination}
+              destinations={DESTINATIONS}
+              permit={permit}
+              permits={PERMITS}
+              inspected={inspected}
+              booking={booking}
+              isPeakHours={isPeakHours}
+              isStaleData={isStaleData}
+              durationHours={durationHours}
+              session={session}
+              secondsRemaining={secondsRemaining}
+              earlyExit={exitStats}
+              onScreen={onScreen}
+              onDestination={setDestinationId}
+              onPermit={setPermitId}
+              onPeak={setIsPeakHours}
+              onStale={setIsStaleData}
+              onFind={handleFind}
+              onPark={handlePark}
+              onChoose={handleChoose}
+              onDirections={handleDirections}
+              routeOrigin={origin}
+              onDuration={setDurationHours}
+              onPay={handlePay}
+              onExtend={handleExtend}
+              onAcceptCredit={handleAcceptCredit}
+              onToast={showToast}
+            />
+          )}
         </section>
       </main>
     </div>

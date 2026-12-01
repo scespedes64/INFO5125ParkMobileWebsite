@@ -27,6 +27,7 @@ npm run preview
 - Find the closest eligible lot, or tap a lot on the map.
 - Read status as full, nearly full (85% or more), open, or unknown.
 - Compare other lots, ranked by permit eligibility, then fullness, then walk time.
+- Compare estimated drive times to nearby lots or open a lot's driving directions to preview its route. Routes start at the selected campus destination until you choose **Use my location**. Turn-by-turn navigation opens in Google Maps.
 - Pay with simulated Apple Pay for 1, 2, or 3 hours. The sample vehicle is ABC1234, Morgan Johnson, Pennsylvania. A $0.45 service fee is added.
 - Watch the countdown, extend it by 30 minutes, or end early. Early exit returns 50% of the unused parking value as ParkMobile credit.
 - Switch between peak hours (9 AM–3 PM) and off-peak. Peak uses the higher dummy occupancy.
@@ -58,6 +59,8 @@ Every lot that is not one of the four above gets stable dummy values derived fro
 Nothing here reserves a space. Posted signs govern.
 
 ## Map credit
+
+Driving routes and estimates use the [OSRM demo service](https://map.project-osrm.org/about.html) with OpenStreetMap road data and require internet access. Estimates exclude live traffic. Choosing **Use my location** shares your coordinates with the routing service for the requested directions.
 
 Lot outlines are © OpenStreetMap contributors, licensed under the [Open Database License](https://www.openstreetmap.org/copyright). The map tiles are also from OpenStreetMap. Building coordinates for the five destinations come from Cornell’s public campus building dataset.
 

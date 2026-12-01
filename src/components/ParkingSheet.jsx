@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Info, X } from 'lucide-react'
 import { alternativeLots, tierClass } from '../lib/lots.js'
 import { formatClock, formatCountdown, money } from '../lib/format.js'
+import { driveTime, drivingTimes } from '../lib/routing.js'
 import { VEHICLE } from '../data/vehicle.js'
 import ZonePill from './ZonePill.jsx'
 
@@ -221,7 +222,7 @@ function HomeScreen({
   )
 }
 
-function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternatives }) {
+function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternatives, onDirections }) {
   const blocked = lot.status === 'full' || lot.status === 'unknown'
   return (
     <SheetFrame
@@ -283,6 +284,7 @@ function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternati
         <Row label="Updated" value={lot.updatedLabel} />
         <Row label="Rate" value={`${money(lot.hourlyRate)}/hr`} />
       </div>
+      <Button variant="outline" className="mt-3 w-full" onClick={() => onDirections(lot)}>Driving directions</Button>
       {isStaleData && (
         <p className="mt-3 text-xs text-muted-foreground">Permit rules stay verified when the occupancy feed is stale.</p>
       )}
@@ -299,8 +301,29 @@ function Row({ label, value, warn = false }) {
   )
 }
 
-function Alternatives({ lots, inspected, isStaleData, onClose, onChoose }) {
+function Alternatives({ lots, inspected, isStaleData, onClose, onChoose, onDirections, routeOrigin }) {
   const options = alternativeLots(lots, inspected.id)
+  const [times, setTimes] = useState(null)
+  const [timeStatus, setTimeStatus] = useState('idle')
+  const timeRequest = useRef(null)
+
+  useEffect(() => () => timeRequest.current?.abort(), [])
+
+  async function compareTimes() {
+    const controller = new AbortController()
+    timeRequest.current?.abort()
+    timeRequest.current = controller
+    setTimeStatus('loading')
+    try {
+      const result = await drivingTimes(routeOrigin, options, controller.signal)
+      if (controller.signal.aborted) return
+      setTimes(result)
+      setTimeStatus('ready')
+    } catch {
+      if (!controller.signal.aborted) setTimeStatus('error')
+    }
+  }
+
   return (
     <SheetFrame onClose={onClose}>
       <div className="text-xs font-bold tracking-wider text-accent-foreground">NEARBY OPTIONS</div>
@@ -308,38 +331,60 @@ function Alternatives({ lots, inspected, isStaleData, onClose, onChoose }) {
       <p className="mb-3 text-xs text-muted-foreground">
         Compared with {inspected.name} · {inspected.walkTime} min walk
       </p>
+      <div className="mb-3">
+        {timeStatus !== 'ready' && (
+          <Button variant="outline" onClick={compareTimes} disabled={timeStatus === 'loading'}>
+            {timeStatus === 'loading' ? 'Calculating drive times…' : 'Compare drive times'}
+          </Button>
+        )}
+        <p className="mt-1 text-xs text-muted-foreground" role="status">
+          {timeStatus === 'error' ? 'Drive times unavailable. Try again.' : `Driving from ${routeOrigin.name}`}
+        </p>
+        {times && (
+          <p className="mt-1 text-xs text-muted-foreground">
+            Estimates without live traffic · <a className="underline" href="https://map.project-osrm.org/about.html" target="_blank" rel="noreferrer">OSRM</a>
+          </p>
+        )}
+      </div>
       <div className="space-y-2.5">
         {options.map((lot, index) => {
           const recommended = index === 0 && !isStaleData && lot.status !== 'full' && lot.isEligible
           return (
-            <Button variant="ghost" size="bare"
-              key={lot.id}
-              onClick={() => onChoose(lot)}
-              className={`h-auto w-full items-stretch justify-start rounded-2xl border p-4 text-left [&>div]:w-full ${recommended ? 'border-primary/60 bg-accent' : 'border-border bg-muted'}`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  {recommended && (
-                    <Badge className="mb-2">
-                      Recommended
-                    </Badge>
-                  )}
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-bold">{lot.name}</span>
-                    <Badge variant="outline" className={tierClass(lot.tier)}>{lot.tier}</Badge>
+            <div key={lot.id} className="overflow-hidden rounded-2xl border border-border">
+              <Button variant="ghost" size="bare"
+                onClick={() => onChoose(lot)}
+                className={`h-auto w-full items-stretch justify-start rounded-none p-4 text-left [&>div]:w-full ${recommended ? 'bg-accent' : 'bg-muted'}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    {recommended && (
+                      <Badge className="mb-2">
+                        Recommended
+                      </Badge>
+                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-sm font-bold">{lot.name}</span>
+                      <Badge variant="outline" className={tierClass(lot.tier)}>{lot.tier}</Badge>
+                    </div>
+                    <div className="text-xs text-muted-foreground">Zone {lot.zone} · {lot.walkTime} min walk</div>
+                    <div className="truncate text-xs text-muted-foreground">{lot.shortRule}</div>
+                    {!lot.isEligible && <div className="text-xs text-warning">Not eligible for your permit</div>}
                   </div>
-                  <div className="text-xs text-muted-foreground">Zone {lot.zone} · {lot.walkTime} min walk</div>
-                  <div className="truncate text-xs text-muted-foreground">{lot.shortRule}</div>
-                  {!lot.isEligible && <div className="text-xs text-warning">Not eligible for your permit</div>}
-                </div>
-                <div className="shrink-0 text-right">
-                  <div className={`text-sm font-extrabold tabular-nums ${countColor(lot)}`}>
-                    {lot.status === 'unknown' ? 'Unknown' : `${lot.occupied}/${lot.totalSpaces}`}
+                  <div className="shrink-0 text-right">
+                    <div className={`text-sm font-extrabold tabular-nums ${countColor(lot)}`}>
+                      {lot.status === 'unknown' ? 'Unknown' : `${lot.occupied}/${lot.totalSpaces}`}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{lot.status === 'unknown' ? 'Stale >5m' : `${lot.available} open`}</div>
                   </div>
-                  <div className="text-xs text-muted-foreground">{lot.status === 'unknown' ? 'Stale >5m' : `${lot.available} open`}</div>
                 </div>
+              </Button>
+              <div className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-3">
+                <span className="text-xs font-semibold text-muted-foreground">
+                  {times ? times[lot.id] == null ? 'Drive time unavailable' : `${driveTime(times[lot.id])} drive` : ''}
+                </span>
+                <Button variant="ghost" aria-label={`Directions to ${lot.name}`} onClick={() => onDirections(lot)}>Directions</Button>
               </div>
-            </Button>
+            </div>
           )
         })}
       </div>
@@ -653,6 +698,7 @@ export default function ParkingSheet(props) {
         isStaleData={props.isStaleData}
         onClose={() => props.onScreen('home')}
         onPark={props.onPark}
+        onDirections={props.onDirections}
         onAlternatives={() => props.onScreen('alternatives')}
       />
     )
@@ -665,6 +711,8 @@ export default function ParkingSheet(props) {
         isStaleData={props.isStaleData}
         onClose={() => props.onScreen('lot-detail')}
         onChoose={props.onChoose}
+        onDirections={props.onDirections}
+        routeOrigin={props.routeOrigin}
       />
     )
   }

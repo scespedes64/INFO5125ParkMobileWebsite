@@ -1,14 +1,18 @@
 import { Button } from './ui/button.jsx'
 import { useEffect, useRef } from 'react'
-import { CircleMarker, MapContainer, Polygon, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { CircleMarker, MapContainer, Polygon, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
 import { ChevronRight, Menu, Navigation, Search } from 'lucide-react'
 import { lotPathStyle } from '../lib/lots.js'
 import { formatClock, formatCountdown } from '../lib/format.js'
 
-function MapController({ lots, focus, selectedId }) {
+function MapController({ lots, focus, selectedId, route }) {
   const map = useMap()
   const fitted = useRef(false)
   const skipPan = useRef(true)
+
+  useEffect(() => {
+    if (route) map.fitBounds(route.positions, { padding: [32, 42], maxZoom: 17 })
+  }, [route, map])
 
   useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true }))
@@ -67,6 +71,8 @@ export default function CampusMap({
   lots,
   destination,
   selectedId,
+  route,
+  showDirections,
   focus,
   session,
   secondsRemaining,
@@ -81,10 +87,10 @@ export default function CampusMap({
       <MapContainer
         center={[42.4472, -76.482]}
         zoom={15}
-        minZoom={14}
+        minZoom={showDirections ? 2 : 14}
         maxZoom={18}
         zoomControl={false}
-        maxBounds={[[42.435, -76.505], [42.462, -76.455]]}
+        maxBounds={showDirections ? undefined : [[42.435, -76.505], [42.462, -76.455]]}
         maxBoundsViscosity={0.6}
         className="h-full w-full"
       >
@@ -92,7 +98,7 @@ export default function CampusMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <MapController lots={lots} focus={focus} selectedId={selectedId} />
+        <MapController lots={lots} focus={focus} selectedId={selectedId} route={route} />
         {destination && (
           <CircleMarker
             center={[destination.lat, destination.lng]}
@@ -118,6 +124,13 @@ export default function CampusMap({
             )}
           </Polygon>
         ))}
+        {route && (
+          <>
+            <Polyline positions={route.positions} interactive={false} pathOptions={{ color: 'var(--card)', weight: 9, opacity: 0.95 }} />
+            <Polyline positions={route.positions} interactive={false} pathOptions={{ className: 'driving-route', color: 'var(--primary)', weight: 5, opacity: 1 }} />
+            <CircleMarker center={route.positions[0]} radius={5} pathOptions={{ color: 'var(--card)', fillColor: 'var(--primary)', fillOpacity: 1 }} />
+          </>
+        )}
       </MapContainer>
 
       <div className="pointer-events-none absolute inset-0 z-[500]">
@@ -163,7 +176,13 @@ export default function CampusMap({
             </Button>
           )}
         </div>
-        <Legend />
+        {showDirections ? (
+          <div className="pointer-events-auto absolute bottom-7 left-3 rounded-md border border-border bg-card px-2 py-1 text-xs text-muted-foreground">
+            <a href="https://map.project-osrm.org/about.html" target="_blank" rel="noreferrer">Routing by OSRM</a>
+            {' · '}
+            <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fix the map</a>
+          </div>
+        ) : <Legend />}
       </div>
     </div>
   )

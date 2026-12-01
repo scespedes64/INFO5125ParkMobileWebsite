@@ -50,7 +50,7 @@ await page.getByRole('heading', { name: 'Nearby alternatives' }).waitFor()
 await page.getByText('Recommended').waitFor()
 await page.screenshot({ path: join(outDir, '03-alternatives.png') })
 
-await page.getByRole('button', { name: /Hoy Road Garage/ }).click()
+await page.getByRole('button', { name: /^Hoy Road Garage/ }).click()
 await page.getByRole('heading', { name: 'Confirm parking' }).waitFor()
 await page.getByRole('button', { name: 'Pay $4.00' }).waitFor()
 await page.screenshot({ path: join(outDir, '04-confirm.png') })
