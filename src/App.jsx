@@ -7,6 +7,7 @@ import { buildCatalog, closestEligible, presentLots } from './lib/lots.js'
 import { earlyExitCredit } from './lib/format.js'
 import { loadState, saveState } from './lib/storage.js'
 import CampusMap from './components/CampusMap.jsx'
+import CampusConditions from './components/CampusConditions.jsx'
 import Directions from './components/Directions.jsx'
 import ParkingSheet from './components/ParkingSheet.jsx'
 import { Badge } from './components/ui/badge.jsx'
@@ -183,6 +184,7 @@ export default function App() {
           <Button variant="outline" size="icon" aria-label="Dark mode" aria-pressed={darkMode} onClick={() => setDarkMode((current) => !current)}>
             {darkMode ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
           </Button>
+          <CampusConditions isPeakHours={isPeakHours} isStaleData={isStaleData} onPeak={setIsPeakHours} onStale={setIsStaleData} />
         </div>
       </header>
 
@@ -238,7 +240,6 @@ export default function App() {
               permits={PERMITS}
               inspected={inspected}
               booking={booking}
-              isPeakHours={isPeakHours}
               isStaleData={isStaleData}
               durationHours={durationHours}
               session={session}
@@ -247,8 +248,6 @@ export default function App() {
               onScreen={onScreen}
               onDestination={setDestinationId}
               onPermit={setPermitId}
-              onPeak={setIsPeakHours}
-              onStale={setIsStaleData}
               onFind={handleFind}
               onPark={handlePark}
               onChoose={handleChoose}

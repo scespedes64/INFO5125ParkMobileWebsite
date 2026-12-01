@@ -117,23 +117,6 @@ function ChoiceList({ label, value, detail, open, onToggle, children }) {
   )
 }
 
-function Segment({ pressed, onClick, children, tone = 'primary' }) {
-  const active = tone === 'warning'
-    ? 'bg-warning/15 text-warning hover:bg-warning/20'
-    : 'bg-primary text-primary-foreground hover:bg-primary/90'
-  return (
-    <Button
-      variant="ghost"
-      size="bare"
-      onClick={onClick}
-      aria-pressed={pressed}
-      className={`min-h-11 rounded-lg px-2 text-xs font-semibold ${pressed ? active : 'bg-muted text-foreground'}`}
-    >
-      {children}
-    </Button>
-  )
-}
-
 function HomeScreen({
   collapsed,
   onCollapsed,
@@ -141,12 +124,8 @@ function HomeScreen({
   destinations,
   permit,
   permits,
-  isPeakHours,
-  isStaleData,
   onDestination,
   onPermit,
-  onPeak,
-  onStale,
   onFind,
 }) {
   const [picker, setPicker] = useState(null)
@@ -206,18 +185,6 @@ function HomeScreen({
           </Button>
         ))}
       </ChoiceList>
-      <div className="mb-2 text-sm font-medium text-foreground">Campus conditions</div>
-      <div className="grid grid-cols-2 gap-2">
-        <Segment pressed={isPeakHours} onClick={() => onPeak(true)}>Peak · 9 AM–3 PM</Segment>
-        <Segment pressed={!isPeakHours} onClick={() => onPeak(false)}>Off-peak</Segment>
-        <Segment pressed={!isStaleData} onClick={() => onStale(false)}>Live counts</Segment>
-        <Segment pressed={isStaleData} onClick={() => onStale(true)} tone="warning">Stale data</Segment>
-      </div>
-      {isStaleData && (
-        <p className="mt-2 text-xs leading-relaxed text-warning">
-          Occupancy hidden. Last reading over 5 min ago.
-        </p>
-      )}
     </SheetFrame>
   )
 }
@@ -724,12 +691,8 @@ export default function ParkingSheet(props) {
       destinations={props.destinations}
       permit={props.permit}
       permits={props.permits}
-      isPeakHours={props.isPeakHours}
-      isStaleData={props.isStaleData}
       onDestination={props.onDestination}
       onPermit={props.onPermit}
-      onPeak={props.onPeak}
-      onStale={props.onStale}
       onFind={props.onFind}
     />
   )
