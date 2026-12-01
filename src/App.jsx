@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Moon, ParkingSquare, Sun } from 'lucide-react'
+import { Moon, Sun } from 'lucide-react'
 import parkingRaw from './data/parking.geojson?raw'
 import { DESTINATIONS } from './data/destinations.js'
 import { PERMITS } from './data/permits.js'
@@ -42,6 +42,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', darkMode ? '#10141e' : '#ffffff')
     try {
       localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light')
     } catch {
@@ -154,16 +155,11 @@ export default function App() {
   const showMap = MAP_SCREENS.has(screen)
 
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
-      <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-8">
-        <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <ParkingSquare className="size-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="text-base font-bold leading-tight tracking-tight">ParkMobile</div>
-            <div className="text-xs leading-tight text-muted-foreground">Cornell Commute</div>
-          </div>
+    <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background text-foreground shadow-xl">
+      <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div>
+          <div className="text-base font-bold leading-tight tracking-tight">ParkMobile</div>
+          <div className="text-xs leading-tight text-muted-foreground">Cornell Commute</div>
         </div>
         <div className="flex items-center gap-2">
           {walletCredit > 0 && (
@@ -176,14 +172,14 @@ export default function App() {
       </header>
 
       {toast && (
-        <div className="fixed top-[4.6rem] right-4 left-4 z-[70] mx-auto flex max-w-md items-center gap-2.5 rounded-xl border border-primary/50 bg-muted px-4 py-2.5 text-xs text-foreground shadow-2xl" role="status">
+        <div className="absolute inset-x-4 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.85rem)] z-[70] flex items-center gap-2.5 rounded-xl border border-primary/50 bg-muted px-4 py-2.5 text-xs text-foreground shadow-2xl" role="status">
           <span>{toast}</span>
         </div>
       )}
 
-      <main className={`min-h-0 flex-1 ${showMap ? 'flex flex-col lg:flex-row-reverse lg:gap-4 lg:p-4' : 'flex lg:p-6'}`}>
+      <main className={`flex min-h-0 flex-1 flex-col ${screen === 'home' ? 'overflow-y-auto' : ''}`}>
         {showMap && (
-          <div className="relative isolate min-h-0 flex-1 overflow-hidden lg:rounded-2xl lg:border lg:border-border">
+          <div className={`relative isolate flex-1 overflow-hidden ${screen === 'home' ? 'min-h-24' : 'min-h-0'}`}>
             <CampusMap
               lots={lots}
               destination={destination}
@@ -200,7 +196,7 @@ export default function App() {
           </div>
         )}
         <section className={showMap
-          ? 'relative z-10 -mt-3 flex h-[58dvh] shrink-0 flex-col overflow-hidden rounded-t-2xl border-t border-border shadow-lg lg:mt-0 lg:h-auto lg:w-[clamp(23rem,32vw,31rem)] lg:rounded-2xl lg:border lg:shadow-sm'
+          ? `relative z-10 -mt-3 flex shrink-0 flex-col rounded-t-2xl border-t border-border shadow-lg ${screen === 'home' ? '' : 'h-[58dvh] overflow-hidden'}`
           : 'flex min-h-0 flex-1 justify-center'}>
           <ParkingSheet
             screen={screen}
@@ -211,7 +207,6 @@ export default function App() {
             permits={PERMITS}
             inspected={inspected}
             booking={booking}
-            walletCredit={walletCredit}
             isPeakHours={isPeakHours}
             isStaleData={isStaleData}
             durationHours={durationHours}

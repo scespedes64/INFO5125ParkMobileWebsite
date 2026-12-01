@@ -8,10 +8,10 @@ import { formatClock, formatCountdown, money } from '../lib/format.js'
 import { VEHICLE } from '../data/vehicle.js'
 import ZonePill from './ZonePill.jsx'
 
-function SheetFrame({ children, footer, onClose }) {
+function SheetFrame({ children, footer, onClose, fitContent = false }) {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-card text-foreground">
-      <div className="flex shrink-0 justify-center pt-2 lg:hidden">
+    <div className="flex h-full min-h-0 flex-col rounded-t-2xl bg-card text-foreground">
+      <div className="flex shrink-0 justify-center pt-2">
         <div className="h-1 w-9 rounded-full bg-border" />
       </div>
       {onClose && (
@@ -21,9 +21,9 @@ function SheetFrame({ children, footer, onClose }) {
           </IconButton>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-3 lg:px-7 lg:pt-6">{children}</div>
+      <div className={`px-5 pt-3 ${fitContent ? 'pb-3' : 'min-h-0 flex-1 overflow-y-auto pb-5'}`}>{children}</div>
       {footer && (
-        <div className="shrink-0 border-t border-border px-5 pt-3 lg:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+        <div className="shrink-0 border-t border-border px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
       )}
     </div>
   )
@@ -45,14 +45,14 @@ function IconButton({ children, onClick, label }) {
 
 function ChoiceList({ label, value, detail, open, onToggle, children }) {
   return (
-    <div className="mb-4">
-      <div className="mb-1.5 text-sm font-medium text-foreground">{label}</div>
+    <div className="relative mb-2">
+      <div className="mb-1 text-sm font-medium text-foreground">{label}</div>
       <Button
         variant="outline"
         size="bare"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex min-h-13 w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-2.5 text-left shadow-xs"
+        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-1.5 text-left shadow-xs"
       >
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-foreground">{value}</span>
@@ -60,7 +60,11 @@ function ChoiceList({ label, value, detail, open, onToggle, children }) {
         </span>
         <ChevronRight className={`h-4 w-4 shrink-0 text-muted-foreground transition ${open ? 'rotate-90' : ''}`} />
       </Button>
-      {open && <div className="mt-1.5 divide-y divide-border overflow-hidden rounded-xl border border-border bg-muted">{children}</div>}
+      {open && (
+        <div className="absolute inset-x-0 bottom-full z-20 mb-1.5 max-h-[min(14rem,40dvh)] divide-y divide-border overflow-y-auto rounded-xl border border-border bg-card shadow-xl">
+          {children}
+        </div>
+      )}
     </div>
   )
 }
@@ -87,7 +91,6 @@ function HomeScreen({
   destinations,
   permit,
   permits,
-  walletCredit,
   isPeakHours,
   isStaleData,
   onDestination,
@@ -99,19 +102,14 @@ function HomeScreen({
   const [picker, setPicker] = useState(null)
   return (
     <SheetFrame
+      fitContent
       footer={(
         <Button onClick={onFind} className="min-h-12 w-full rounded-xl">
           Find parking
         </Button>
       )}
     >
-      {walletCredit > 0 && (
-        <Badge variant="outline" className="mb-2">Credit: {money(walletCredit)}</Badge>
-      )}
-      <h2 className="mb-3 text-2xl font-bold tracking-tight lg:mb-2 lg:text-4xl">Find campus parking</h2>
-      <p className="mb-5 hidden text-sm leading-relaxed text-muted-foreground lg:block">
-        Compare campus lots by permit, availability, and walking time.
-      </p>
+      <h2 className="mb-3 text-2xl font-bold tracking-tight">Find campus parking</h2>
       <ChoiceList
         label="Where are you headed?"
         value={destination.name}
@@ -163,7 +161,7 @@ function HomeScreen({
       </div>
       {isStaleData && (
         <p className="mt-2 text-xs leading-relaxed text-warning">
-          Last reading is over 5 minutes old. Occupancy is hidden. Permit rules stay visible.
+          Occupancy hidden. Last reading over 5 min ago.
         </p>
       )}
     </SheetFrame>
@@ -309,9 +307,9 @@ function countColor(lot) {
 
 function FullScreen({ children, footer }) {
   return (
-    <div className="session-panel mx-auto flex h-full min-h-0 w-full max-w-lg flex-col bg-card text-foreground">
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 sm:px-8">{children}</div>
-      <div className="shrink-0 border-t border-border px-5 pt-3 lg:px-7 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-lg flex-col bg-card text-foreground">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">{children}</div>
+      <div className="shrink-0 border-t border-border px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">{footer}</div>
     </div>
   )
 }
@@ -623,7 +621,6 @@ export default function ParkingSheet(props) {
       destinations={props.destinations}
       permit={props.permit}
       permits={props.permits}
-      walletCredit={props.walletCredit}
       isPeakHours={props.isPeakHours}
       isStaleData={props.isStaleData}
       onDestination={props.onDestination}

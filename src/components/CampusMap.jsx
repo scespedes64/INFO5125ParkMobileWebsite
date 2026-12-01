@@ -46,7 +46,7 @@ function Legend() {
     ['#94a3b8', 'Unknown'],
   ]
   return (
-    <div className="pointer-events-none absolute bottom-7 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-2.5 gap-y-1 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 text-xs text-foreground shadow-md lg:bottom-5">
+    <div className="pointer-events-none absolute bottom-7 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-2.5 gap-y-1 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 text-xs text-foreground shadow-md">
       {items.map(([color, label]) => (
         <span key={label} className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />

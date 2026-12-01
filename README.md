@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open the local URL Vite prints. The layout is built for a phone. On a wide screen the lot sheet sits beside the map.
+Open the local URL Vite prints. The app opens in a centered, phone-width layout on desktop and fills the screen on a phone.
 
 ```bash
 npm run build
