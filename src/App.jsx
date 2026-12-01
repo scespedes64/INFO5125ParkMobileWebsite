@@ -3,7 +3,7 @@ import { Moon, Sun } from 'lucide-react'
 import parkingRaw from './data/parking.geojson?raw'
 import { DESTINATIONS } from './data/destinations.js'
 import { PERMITS } from './data/permits.js'
-import { buildCatalog, closestEligible, presentLots } from './lib/lots.js'
+import { buildCatalog, closestEligible, presentLots, recommendLot } from './lib/lots.js'
 import { earlyExitCredit } from './lib/format.js'
 import { loadState, saveState } from './lib/storage.js'
 import CampusMap from './components/CampusMap.jsx'
@@ -46,6 +46,7 @@ export default function App() {
   const [routeOrigin, setRouteOrigin] = useState(null)
   const [route, setRoute] = useState(null)
   const [inspectedId, setInspectedId] = useState('a-lot')
+  const [showRecommendation, setShowRecommendation] = useState(false)
   const [bookingId, setBookingId] = useState('hoy-road')
   const [durationHours, setDurationHours] = useState(1)
   const [isPeakHours, setIsPeakHours] = useState(true)
@@ -53,9 +54,11 @@ export default function App() {
   const [secondsRemaining, setSecondsRemaining] = useState(0)
   const [focus, setFocus] = useState(null)
   const [userPosition, setUserPosition] = useState(null)
+  const [locatingForRecommendation, setLocatingForRecommendation] = useState(false)
   const [toast, setToast] = useState(null)
   const [darkMode, setDarkMode] = useState(initialTheme)
   const toastTimer = useRef(0)
+  const locationRequest = useRef(0)
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode)
@@ -77,6 +80,9 @@ export default function App() {
   )
   const inspected = lots.find((lot) => lot.id === inspectedId) || lots.find((lot) => lot.id === 'a-lot') || lots[0]
   const booking = lots.find((lot) => lot.id === bookingId) || inspected
+  const recommendation = useMemo(() => recommendLot(lots, userPosition), [lots, userPosition])
+  const currentConditions = useRef({ lots, isStaleData })
+  currentConditions.current = { lots, isStaleData }
   const exitStats = useMemo(() => earlyExitCredit(session, secondsRemaining), [session, secondsRemaining])
 
   useEffect(() => {
@@ -106,6 +112,7 @@ export default function App() {
     })
     return () => {
       active = false
+      locationRequest.current += 1
     }
   }, [])
 
@@ -118,22 +125,64 @@ export default function App() {
   function onScreen(next) {
     window.clearTimeout(toastTimer.current)
     setToast(null)
-    if (next === 'home') setHomeCollapsed(false)
+    locationRequest.current += 1
+    setLocatingForRecommendation(false)
+    if (next === 'home') {
+      setHomeCollapsed(false)
+      setShowRecommendation(false)
+    }
     setScreen(next)
   }
 
   function handleFind() {
+    setShowRecommendation(false)
     const lot = closestEligible(lots)
     setInspectedId(lot.id)
     onScreen('lot-detail')
   }
 
+  function handleRecommend() {
+    if (isStaleData) {
+      showToast('Switch to live counts in Campus conditions to get a recommendation.')
+      return
+    }
+
+    function showNearest(position) {
+      const conditions = currentConditions.current
+      const nearest = recommendLot(conditions.lots, position)
+      if (!nearest) {
+        showToast(conditions.isStaleData
+          ? 'Switch to live counts in Campus conditions to get a recommendation.'
+          : 'No eligible lots have estimated spaces. Try another permit or compare lots.')
+        return
+      }
+      setShowRecommendation(true)
+      setInspectedId(nearest.lot.id)
+      onScreen('lot-detail')
+    }
+
+    const request = ++locationRequest.current
+    setLocatingForRecommendation(true)
+    getCurrentLocation((position) => {
+      if (request !== locationRequest.current) return
+      setLocatingForRecommendation(false)
+      setUserPosition(position)
+      showNearest(position)
+    }, () => {
+      if (request !== locationRequest.current) return
+      setLocatingForRecommendation(false)
+      showToast('Enable location access to find the nearest lot.')
+    })
+  }
+
   function handleSelectLot(lot) {
+    setShowRecommendation(false)
     setInspectedId(lot.id)
     onScreen('lot-detail')
   }
 
   function handleChoose(lot) {
+    setShowRecommendation(false)
     setBookingId(lot.id)
     setInspectedId(lot.id)
     onScreen('confirm')
@@ -146,6 +195,7 @@ export default function App() {
   }
 
   function handleDirections(lot) {
+    if (showRecommendation && lot.id === recommendation?.lot.id) setRouteOrigin(userPosition)
     setRoute(null)
     setFocus(null)
     setRouteTarget({ lot, from: screen })
@@ -277,6 +327,9 @@ export default function App() {
               onDestination={setDestinationId}
               onPermit={setPermitId}
               onFind={handleFind}
+              onRecommend={handleRecommend}
+              locatingForRecommendation={locatingForRecommendation}
+              recommendation={showRecommendation && recommendation?.lot.id === inspected.id ? { ...recommendation, origin: userPosition } : null}
               onPark={handlePark}
               onChoose={handleChoose}
               onDirections={handleDirections}

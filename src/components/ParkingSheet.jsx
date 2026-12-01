@@ -127,6 +127,8 @@ function HomeScreen({
   onDestination,
   onPermit,
   onFind,
+  onRecommend,
+  locatingForRecommendation,
 }) {
   const [picker, setPicker] = useState(null)
   return (
@@ -185,11 +187,49 @@ function HomeScreen({
           </Button>
         ))}
       </ChoiceList>
+      <Button variant="outline" className="mt-1 w-full border-primary/40 text-accent-foreground" onClick={onRecommend} disabled={locatingForRecommendation}>
+        {locatingForRecommendation ? 'Getting your location…' : 'Recommend a lot'}
+      </Button>
     </SheetFrame>
   )
 }
 
-function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternatives, onDirections }) {
+function Recommendation({ lot, distance, origin, destination }) {
+  const [drive, setDrive] = useState(null)
+  const distanceLabel = distance < 160
+    ? `${Math.round(distance * 3.28084)} ft`
+    : `${(distance / 1609.344).toFixed(distance < 16094 ? 1 : 0)} mi`
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setDrive(null)
+    Promise.resolve().then(() => drivingTimes(origin, [lot], controller.signal))
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          const seconds = result[lot.id]
+          setDrive(Number.isFinite(seconds) ? `${driveTime(seconds)} drive` : 'Drive time unavailable')
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setDrive('Drive time unavailable')
+      })
+    return () => controller.abort()
+  }, [lot, origin])
+
+  return (
+    <Card className="mb-3 space-y-1.5 border-primary/30 bg-accent p-3">
+      <Badge>Recommended</Badge>
+      <p className="text-sm font-semibold">{lot.available} estimated open · {distanceLabel} away</p>
+      <p className="text-xs text-muted-foreground">{lot.walkTime} min walk to {destination.name}</p>
+      <p className="text-xs text-muted-foreground" role="status">
+        {drive || 'Estimating drive time…'} · From {origin.name}
+      </p>
+      <p className="text-xs leading-relaxed text-accent-foreground">Closest lot in a straight line from you with estimated space and a match for your permit.</p>
+    </Card>
+  )
+}
+
+function LotDetail({ lot, destination, isStaleData, recommendation, onClose, onPark, onAlternatives, onDirections }) {
   const blocked = lot.status === 'full' || lot.status === 'unknown'
   return (
     <SheetFrame
@@ -214,6 +254,7 @@ function LotDetail({ lot, destination, isStaleData, onClose, onPark, onAlternati
         <h2 className="text-2xl font-bold tracking-tight">{lot.name}</h2>
         <p className="text-xs text-muted-foreground">{lot.subtitle}</p>
       </div>
+      {recommendation && <Recommendation lot={lot} distance={recommendation.distance} origin={recommendation.origin} destination={destination} />}
       {lot.status === 'unknown' ? (
         <div className="mb-4 flex items-center gap-3 rounded-2xl border border-warning/35 bg-warning/10 p-3.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning">
@@ -663,6 +704,7 @@ export default function ParkingSheet(props) {
         lot={props.inspected}
         destination={props.destination}
         isStaleData={props.isStaleData}
+        recommendation={props.recommendation}
         onClose={() => props.onScreen('home')}
         onPark={props.onPark}
         onDirections={props.onDirections}
@@ -694,6 +736,8 @@ export default function ParkingSheet(props) {
       onDestination={props.onDestination}
       onPermit={props.onPermit}
       onFind={props.onFind}
+      onRecommend={props.onRecommend}
+      locatingForRecommendation={props.locatingForRecommendation}
     />
   )
 }

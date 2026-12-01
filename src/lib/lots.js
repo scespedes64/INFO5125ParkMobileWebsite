@@ -176,6 +176,24 @@ export function closestEligible(lots) {
   return sorted.find((lot) => lot.isEligible) || sorted[0]
 }
 
+export function recommendLot(lots, position) {
+  if (!position) return null
+
+  const radians = Math.PI / 180
+  const startLat = position.lat * radians
+  let nearest = null
+  for (const lot of lots) {
+    if (!lot.isEligible || lot.status === 'unknown' || lot.available <= 0) continue
+    const lat = lot.lat * radians
+    const halfLng = (lot.lng - position.lng) * radians / 2
+    const haversine = Math.sin((lat - startLat) / 2) ** 2 +
+      Math.cos(startLat) * Math.cos(lat) * Math.sin(halfLng) ** 2
+    const distance = 12742000 * Math.asin(Math.sqrt(Math.min(1, haversine)))
+    if (!nearest || distance < nearest.distance) nearest = { lot, distance }
+  }
+  return nearest
+}
+
 export function alternativeLots(lots, inspectedId) {
   return lots
     .filter((lot) => lot.id !== inspectedId)
