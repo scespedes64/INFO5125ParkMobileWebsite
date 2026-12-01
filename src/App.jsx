@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 import parkingRaw from './data/parking.geojson?raw'
+import cornellSeal from './assets/cornell-seal.png'
 import { DESTINATIONS } from './data/destinations.js'
 import { PERMITS } from './data/permits.js'
 import { buildCatalog, closestEligible, presentLots, recommendLot } from './lib/lots.js'
@@ -246,15 +247,15 @@ export default function App() {
 
   return (
     <div className="relative mx-auto flex h-dvh w-full max-w-[430px] flex-col overflow-hidden bg-background text-foreground shadow-xl">
-      <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <div>
-          <div className="text-base font-bold leading-tight tracking-tight">ParkMobile</div>
-          <div className="text-xs leading-tight text-muted-foreground">Cornell Commute</div>
-        </div>
-        <div className="flex items-center gap-2">
+      <header className="z-30 grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-border bg-card px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div className="min-w-0">
+          <div className="text-sm font-bold leading-tight tracking-tight">CornellCommute</div>
           {walletCredit > 0 && (
-            <Badge variant="secondary">{`$${walletCredit.toFixed(2)} credit`}</Badge>
+            <Badge variant="secondary" className="mt-0.5 px-2 py-0.5">{`$${walletCredit.toFixed(2)} credit`}</Badge>
           )}
+        </div>
+        <img src={cornellSeal} alt="Cornell University seal" width="30" height="30" className="size-[30px] rounded-full" />
+        <div className="flex items-center justify-self-end gap-2">
           <Button variant="outline" size="icon" aria-label="Dark mode" aria-pressed={darkMode} onClick={() => setDarkMode((current) => !current)}>
             {darkMode ? <Sun className="size-4" aria-hidden="true" /> : <Moon className="size-4" aria-hidden="true" />}
           </Button>
