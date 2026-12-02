@@ -5,7 +5,7 @@ import cornellSeal from './assets/cornell-seal.png'
 import { DESTINATIONS } from './data/destinations.js'
 import { PERMITS } from './data/permits.js'
 import { buildCatalog, closestEligible, presentLots, recommendLot } from './lib/lots.js'
-import { earlyExitCredit } from './lib/format.js'
+import { earlyExitCredit, extensionCost, extendSession } from './lib/format.js'
 import { loadState, saveState } from './lib/storage.js'
 import CampusMap from './components/CampusMap.jsx'
 import CampusConditions from './components/CampusConditions.jsx'
@@ -212,6 +212,7 @@ export default function App() {
       lotName: booking.name,
       tier: booking.tier,
       parkingSubtotal,
+      hourlyRate: booking.hourlyRate,
       totalPaid: Number((parkingSubtotal + booking.serviceFee).toFixed(2)),
       durationHours,
       purchasedSeconds,
@@ -223,15 +224,18 @@ export default function App() {
   }
 
   function handleExtend() {
-    setSession((current) => {
-      if (!current) return current
-      return {
-        ...current,
-        endsAtMs: current.endsAtMs + 30 * 60 * 1000,
-        totalSeconds: current.totalSeconds + 30 * 60,
-      }
-    })
-    showToast('Extended session by 30 minutes')
+    if (!session || session.endsAtMs <= Date.now()) {
+      showToast('This session has ended. Start a new parking session.')
+      return
+    }
+    const rate = session.hourlyRate ?? catalog.find((lot) => lot.id === session.lotId)?.hourlyRate
+    if (!Number.isFinite(rate)) {
+      showToast('Extension price unavailable. Please try again.')
+      return
+    }
+    setSession(extendSession(session, rate))
+    onScreen('active-timer')
+    showToast(`Extended by 30 minutes · $${extensionCost(rate).toFixed(2)} paid (simulated)`)
   }
 
   function handleAcceptCredit() {
@@ -337,6 +341,7 @@ export default function App() {
               routeOrigin={origin}
               onDuration={setDurationHours}
               onPay={handlePay}
+              extensionRate={session?.hourlyRate ?? catalog.find((lot) => lot.id === session?.lotId)?.hourlyRate}
               onExtend={handleExtend}
               onAcceptCredit={handleAcceptCredit}
               onToast={showToast}

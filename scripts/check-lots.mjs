@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { DESTINATIONS } from '../src/data/destinations.js'
 import { PERMITS } from '../src/data/permits.js'
 import { alternativeLots, buildCatalog, closestEligible, presentLots } from '../src/lib/lots.js'
-import { earlyExitCredit } from '../src/lib/format.js'
+import { earlyExitCredit, extensionCost, extendSession } from '../src/lib/format.js'
 
 const parking = JSON.parse(readFileSync(new URL('../src/data/parking.geojson', import.meta.url), 'utf8'))
 const catalog = buildCatalog(parking.features)
@@ -77,3 +77,15 @@ const ada = PERMITS.find((item) => item.id === 'ADA')
 if (!ada) throw new Error('missing ADA permit')
 
 console.log(`lots ${catalog.length} ok, closest to Morrill is ${closest.name} (${closest.walkTime} min)`)
+
+// Extension purchases must keep the timer, paid amount and credit basis in sync.
+const original = { endsAtMs: 1000000, totalSeconds: 3600, purchasedSeconds: 3600, durationHours: 1, parkingSubtotal: 3.55, totalPaid: 4, lotId: 'hoy-road' }
+const extended = extendSession(original, 3.55)
+if (extensionCost(3.55) !== 1.78) throw new Error('extension should round to cents consistently')
+if (extended.endsAtMs !== 2800000 || extended.purchasedSeconds !== 5400 || extended.totalSeconds !== 5400) throw new Error('extension time is inconsistent')
+if (extended.totalPaid !== 5.78 || extended.parkingSubtotal !== 5.33 || extended.durationHours !== 1.5) throw new Error('extension payment is inconsistent')
+if (original.totalPaid !== 4 || original.purchasedSeconds !== 3600) throw new Error('extension mutated the original session')
+const twice = extendSession(extended, 3.55)
+if (twice.totalPaid !== 7.56 || twice.purchasedSeconds !== 7200) throw new Error('repeated extension should accumulate')
+if (earlyExitCredit(extendSession({ ...original, parkingSubtotal: 4, totalPaid: 4.45 }, 4), 2700).creditBack !== 1.5) throw new Error('credit should include purchased extension time and value')
+console.log('extension amounts, repeated purchases and early-exit credit ok')

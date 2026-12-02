@@ -4,7 +4,7 @@ import { Button } from './ui/button.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, ArrowUpRight, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Info, X } from 'lucide-react'
 import { alternativeLots, tierClass } from '../lib/lots.js'
-import { formatClock, formatCountdown, money } from '../lib/format.js'
+import { extensionCost, formatClock, formatCountdown, money } from '../lib/format.js'
 import { driveTime, drivingTimes } from '../lib/routing.js'
 import { VEHICLE } from '../data/vehicle.js'
 import ZonePill from './ZonePill.jsx'
@@ -542,6 +542,35 @@ function StartedScreen({ session, onView, onMap }) {
   )
 }
 
+function ExtendScreen({ session, hourlyRate, secondsRemaining, onClose, onConfirm }) {
+  const canExtend = secondsRemaining > 0 && Number.isFinite(hourlyRate)
+  const cost = extensionCost(hourlyRate)
+  return (
+    <FullScreen footer={(
+      <div className="space-y-2">
+        <Button onClick={onConfirm} disabled={!canExtend} className="min-h-12 w-full rounded-xl">
+          {canExtend ? `Pay ${money(cost)} and extend` : 'Extension unavailable'}
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">Simulated payment · Apple Pay</p>
+        <Button variant="ghost" onClick={onClose} className="min-h-11 w-full">Cancel</Button>
+      </div>
+    )}>
+      <div className="mb-4 flex justify-end"><IconButton label="Cancel extension" onClick={onClose}><X className="size-5" /></IconButton></div>
+      <h1 className="mb-2 text-2xl font-bold">Extend parking</h1>
+      <p className="mb-5 text-sm text-muted-foreground">{session.lotName} · Zone {session.zone}</p>
+      <Card className="space-y-2 p-4">
+        <Row label="Additional time" value="30 minutes" />
+        <Row label="Hourly rate" value={Number.isFinite(hourlyRate) ? `${money(hourlyRate)}/hr` : 'Unavailable'} />
+        <Row label="Additional charge" value={canExtend ? money(cost) : 'Unavailable'} />
+        <Row label="Additional service fee" value="$0.00" />
+        <Row label="New end time" value={formatClock(session.endsAtMs + 30 * 60 * 1000)} />
+        <Row label="Total paid after extension" value={canExtend ? money(session.totalPaid + cost) : 'Unavailable'} />
+      </Card>
+      {!canExtend && <p role="status" className="mt-3 text-sm text-warning">{secondsRemaining <= 0 ? 'This session has ended. Start a new parking session.' : 'Extension price unavailable. Please try again.'}</p>}
+    </FullScreen>
+  )
+}
+
 function TimerScreen({ session, secondsRemaining, onClose, onExtend, onLeave, onInfo }) {
   const progress = session.totalSeconds > 0 ? Math.min(1, Math.max(0, secondsRemaining / session.totalSeconds)) : 0
   const radius = 82
@@ -674,13 +703,16 @@ export default function ParkingSheet(props) {
       />
     )
   }
+  if (screen === 'extend-confirm' && props.session) {
+    return <ExtendScreen session={props.session} hourlyRate={props.extensionRate} secondsRemaining={props.secondsRemaining} onClose={() => props.onScreen('active-timer')} onConfirm={props.onExtend} />
+  }
   if (screen === 'active-timer' && props.session) {
     return (
       <TimerScreen
         session={props.session}
         secondsRemaining={props.secondsRemaining}
         onClose={() => props.onScreen('home')}
-        onExtend={props.onExtend}
+        onExtend={() => props.onScreen('extend-confirm')}
         onLeave={() => props.onScreen('early-exit')}
         onInfo={() => props.onToast(`Active in ${props.session.lotName} · Zone ${props.session.zone}`)}
       />
