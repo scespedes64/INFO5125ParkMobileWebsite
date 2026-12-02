@@ -26,3 +26,22 @@ export function earlyExitCredit(session, secondsRemaining) {
     creditBack,
   }
 }
+
+export function extensionCost(hourlyRate) {
+  return Math.round(hourlyRate * 50) / 100
+}
+
+export function extendSession(session, hourlyRate) {
+  const addedSeconds = 30 * 60
+  const cost = extensionCost(hourlyRate)
+  return {
+    ...session,
+    hourlyRate,
+    endsAtMs: session.endsAtMs + addedSeconds * 1000,
+    totalSeconds: session.totalSeconds + addedSeconds,
+    purchasedSeconds: session.purchasedSeconds + addedSeconds,
+    durationHours: session.durationHours + 0.5,
+    parkingSubtotal: Number((session.parkingSubtotal + cost).toFixed(2)),
+    totalPaid: Number((session.totalPaid + cost).toFixed(2)),
+  }
+}
